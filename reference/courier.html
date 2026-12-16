@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Globefall: Courier model</title>
+<meta name="claude:search" content="A rotatable low-poly 3D preview of the Courier, a player character for the co-op roguelite Globefall. Drag to spin, switch between idle and running, and toggle the crunchy retro pixel look.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3e9da;--fg:#1f1b2e;--btn:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1c1830;--fg:#f3e9da;--btn:#322b52}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1c1830;--fg:#f3e9da;--btn:#322b52}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif;display:flex;flex-direction:column}
+header,footer{padding:10px 16px;text-align:center}
+h1{font-size:18px;margin:0}
+#view{flex:1;min-height:0;position:relative;background:linear-gradient(#2e2a55,#8a5c86 55%,#e9a27c)}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:grab}
+button{font:inherit;color:inherit;background:var(--btn);border:2px solid var(--fg);border-radius:6px;padding:6px 14px;margin:3px}
+</style>
+</head>
+<body>
+<header><h1>The Courier</h1><div>Starter class, 100 HP. Drag to spin.</div></header>
+<div id="view"></div>
+<footer><button id="run">Run</button><button id="px">Smooth pixels</button><div id="info"></div></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const view=document.getElementById('view'),info=document.getElementById('info');
+if(!window.THREE){info.textContent='The 3D library did not load. Try reloading.'}else{
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true});
+view.appendChild(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,.1,50);
+scene.add(new THREE.HemisphereLight(0x9fc4e8,0x4a2f55,.8));
+const sun=new THREE.DirectionalLight(0xffc99a,.75);sun.position.set(3,4,3);scene.add(sun);
+const rim=new THREE.DirectionalLight(0x55e0d0,.6);rim.position.set(-3,2,-3);scene.add(rim);
+
+const C={coat:0x3f5873,cloak:0xb4533c,dark:0x23233a,bone:0xd9ccb0,brass:0xb08a4a,metal:0x6f7890,glow:0x6ff5e0,rock:0x5b5570,moss:0x7d8f6a,bird:0xaab0c4};
+const ramp=new THREE.DataTexture(new Uint8Array([95,95,95,175,175,175,255,255,255]),3,1,THREE.RGBFormat);ramp.needsUpdate=true;
+const ink=new THREE.MeshBasicMaterial({color:0x14101f,side:THREE.BackSide});
+const mats={};
+const mat=c=>mats[c]||(mats[c]=c==='glow'?new THREE.MeshBasicMaterial({color:C.glow}):new THREE.MeshToonMaterial({color:C[c],gradientMap:ramp,side:THREE.DoubleSide}));
+function add(p,geo,c,x,y,z,line=true){
+  const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);p.add(m);
+  if(line){geo.computeBoundingBox();const v=geo.boundingBox.getSize(new THREE.Vector3()),o=new THREE.Mesh(geo,ink),k=n=>1+.03/Math.max(n,.06);
+    o.scale.set(k(v.x),k(v.y),k(v.z));o.userData.line=1;m.add(o)}
+  return m;
+}
+const taper=(p,wt,wb,h,d,c,x,y,z)=>{const g=new THREE.CylinderGeometry(wt*.707,wb*.707,h,4,1);g.rotateY(Math.PI/4);g.scale(1,1,d);return add(p,g,c,x,y,z)};
+const box=(p,w,h,d,c,x,y,z)=>add(p,new THREE.BoxGeometry(w,h,d),c,x,y,z);
+const tube=(p,a,b,h,c,x,y,z,n=5)=>add(p,new THREE.CylinderGeometry(a,b,h,n),c,x,y,z);
+const ball=(p,r,c,x,y,z,d=0)=>add(p,new THREE.IcosahedronGeometry(r,d),c,x,y,z);
+const joint=(p,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g};
+const hero=new THREE.Group();scene.add(hero);
+const body=joint(hero,0,0,0);
+const legs=[-1,1].map(s=>{
+  const hip=joint(body,s*.17,1.15,0);
+  tube(hip,.14,.09,.55,'dark',0,-.27,0);
+  ball(hip,.11,'brass',0,-.56,.03,0);
+  tube(hip,.11,.16,.48,'bone',0,-.82,0,6);
+  box(hip,.3,.14,.48,'dark',0,-1.08,.08);
+  return hip;
+});
+tube(body,.21,.26,.26,'dark',0,1.18,0);
+tube(body,.36,.22,.6,'coat',0,1.55,0,6);
+const strap=box(body,.09,.68,.05,'brass',0,1.54,.285);strap.rotation.set(.2,0,.65);
+[-.2,.22].forEach(x=>box(body,.17,.2,.12,'bone',x,1.19,.22));
+tube(body,.24,.47,.3,'cloak',0,1.86,0,7);
+// tall, lopsided mail pack
+const pack=joint(body,.04,1.72,-.45);pack.rotation.z=-.09;
+box(pack,.62,.8,.34,'metal',0,0,0);
+box(pack,.7,.13,.42,'brass',0,.4,0);
+box(pack,.46,.26,.3,'bone',-.05,.6,0).rotation.y=.3;
+box(pack,.3,.2,.24,'cloak',.05,.83,0).rotation.y=-.25;
+const roll=tube(pack,.12,.12,.82,'moss',0,-.45,-.04,6);roll.rotation.z=Math.PI/2;
+box(pack,.1,.06,.06,'brass',.37,.36,-.1);
+tube(pack,.015,.015,.9,'dark',.41,.8,-.1,5);
+ball(pack,.06,'glow',.41,1.27,-.1,0);
+const flag=joint(pack,.41,1.08,-.1);box(flag,.24,.15,.02,'cloak',-.14,0,0);
+[-.18,.18].forEach(x=>box(pack,.07,.07,.03,'glow',x,-.2,-.18));
+// sealed helmet with one porthole lens
+const head=joint(body,0,2.18,.03);
+ball(head,.31,'bone',0,0,0,1).scale.set(1,.95,1.05);
+add(head,new THREE.TorusGeometry(.15,.045,4,8),'brass',.04,0,.315,false);
+add(head,new THREE.CircleGeometry(.13,8),'glow',.04,0,.33,false);
+box(head,.11,.19,.19,'dark',-.3,-.02,0);
+tube(head,.02,.02,.3,'brass',-.31,.2,0,5);
+const fin=box(head,.05,.14,.42,'cloak',0,.29,-.04);
+// left: slim arm and road-sign shoulder. right: parcel cannon
+const arms=[-1,1].map(s=>{
+  const sh=joint(body,s*.44,1.8,0);sh.rotation.z=s*.16;
+  tube(sh,.11,.08,.42,'coat',0,-.22,0);
+  if(s<0){
+    const sign=tube(sh,.27,.27,.06,'brass',-.07,.03,0,7);sign.rotation.z=1.15;
+    tube(sh,.09,.11,.34,'dark',0,-.57,0);ball(sh,.11,'bone',0,-.8,0,0);
+  }else{
+    ball(sh,.17,'metal',0,0,0,0);
+    tube(sh,.19,.23,.55,'metal',0,-.65,.05,6);
+    tube(sh,.25,.25,.09,'brass',0,-.9,.05,6);
+    tube(sh,.16,.16,.02,'glow',0,-.96,.05,6);
+    box(sh,.16,.3,.14,'cloak',.2,-.58,.05);
+  }
+  return sh;
+});
+// pigeon sidekick
+const bird=joint(body,-.46,2.17,0);
+ball(bird,.12,'bird',0,0,0).scale.set(.9,.9,1.3);
+ball(bird,.07,'bird',0,.13,.1);
+const beak=add(bird,new THREE.ConeGeometry(.03,.09,4),'brass',0,.12,.2);beak.rotation.x=Math.PI/2;
+// torn twin-tail cloak that moves
+const tails=[-1,1].map(s=>{
+  const g=new THREE.PlaneGeometry(.3,1.15,2,4);g.translate(0,-.575,0);
+  const m=add(body,g,'cloak',s*.19,1.9,-.64,false);m.userData.base=g.attributes.position.array.slice();m.userData.s=s;
+  return m;
+});
+tube(scene,.95,.55,.4,'rock',0,-.22,0,7);
+tube(scene,1,.95,.08,'moss',0,0,0,7);
+hero.position.y=.04;
+let tris=0;
+hero.traverse(o=>{if(o.isMesh&&!o.userData.line){const g=o.geometry;tris+=(g.index?g.index.count:g.attributes.position.count)/3}});
+info.textContent=tris+' triangles';
+
+let pixel=2.4,running=false,yaw=-.45,last=null;
+function resize(){
+  const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
+  renderer.setSize(Math.round(w/pixel),Math.round(h/pixel),false);
+  cam.aspect=w/h;
+  const d=Math.max(6.8,4.4/cam.aspect);
+  cam.position.set(0,1.4+d*.12,d);cam.lookAt(0,1.42,0);cam.updateProjectionMatrix();
+}
+addEventListener('resize',resize);resize();
+const el=renderer.domElement;
+el.onpointerdown=e=>{last=e.clientX;el.setPointerCapture(e.pointerId)};
+el.onpointermove=e=>{if(last!==null){yaw+=(e.clientX-last)*.012;last=e.clientX}};
+el.onpointerup=el.onpointercancel=()=>last=null;
+document.getElementById('run').onclick=e=>{running=!running;e.target.textContent=running?'Idle':'Run'};
+document.getElementById('px').onclick=e=>{pixel=pixel===1?2.4:1;e.target.textContent=pixel>1?'Smooth pixels':'Crunchy pixels';resize()};
+renderer.setAnimationLoop(ms=>{
+  const t=ms/1000,swing=running?Math.sin(t*10):0,breathe=Math.sin(t*(running?20:2.4));
+  legs[0].rotation.x=swing*.8;legs[1].rotation.x=-swing*.8;
+  arms[0].rotation.x=-swing*.9;arms[1].rotation.x=running?swing*.9:Math.sin(t*2.4)*.05;
+  body.position.y=running?.05+breathe*.04:.012+breathe*.012;
+  body.rotation.x=running?.16:0;
+  tails.forEach(m=>{const p=m.geometry.attributes.position,q=m.userData.base;
+    for(let i=0;i<p.count;i++){const x=q[i*3],y=q[i*3+1],d=-y/1.15;
+      p.setXYZ(i,x*(1-d*.35)+m.userData.s*d*.18+Math.sin(t*3+d*4)*d*.05,y+(d>.99&&x===0?.22:0),-d*(running?.6:.06)-(1+Math.sin(t*(running?11:2.5)+d*5+m.userData.s))*d*(running?.08:.025));}
+    p.needsUpdate=true});
+  bird.position.y=2.17+Math.max(0,Math.sin(t*(running?12:1.7)))*(running?.12:.04);
+  flag.rotation.y=Math.sin(t*5)*.4;
+  hero.rotation.y=yaw;
+  renderer.render(scene,cam);
+});
+}
+</script>
+</body>
+</html>

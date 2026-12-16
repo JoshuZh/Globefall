@@ -1,0 +1,8 @@
+.godot/
+*.import
+export_presets.cfg
+build/
+*.tmp
+
+# GodotSteam GDExtension binaries: fetch with tools/get_godotsteam.ps1
+addons/godotsteam/

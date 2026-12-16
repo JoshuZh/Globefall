@@ -1,0 +1,40 @@
+# Globefall (working title)
+
+Low-poly third-person co-op roguelite for Steam. 1-4 players cross a world map, free fictional-ruler cities, beat the Doom meter. Full design is in `docs/`. `PLAN.md` was read once at setup; do not read it again.
+
+## Current milestone
+**M0 done** (2026-12-17): Godot 4.7.2 pinned (GodotSteam 4.24 GDExtension loads). Tests: `tools/run_tests.ps1`. Next: **M1**. Update this line when a milestone finishes.
+
+## Stack
+- Godot 4.7.x (planned pin: 4.7.2), typed GDScript. M0 must confirm the GodotSteam GDExtension loads on this version before the pin is final. Do not move to 4.8 without checking GodotSteam.
+- Host-authoritative multiplayer from M1. ENet locally, GodotSteam at M7, all behind `net.gd`.
+- Content is JSON in `data/`. New items, enemies or cities should not need new code unless behaviour is new.
+- Art: Blender Python scripts in `art_src/` export `.glb` to `assets/`. Placeholder art until M2 is approved.
+- Seeded randomness, versioned saves, headless tests (damage, stacking, drop odds, Doom scaling, waves, saves).
+
+## Folders
+`core net actors combat run map ui data levels art_src assets tests tools docs reference`
+Files stay under about 300 lines, one job each.
+
+## Docs (read only what the milestone needs)
+- design.md: loop, waves, Doom, co-op, death, modes
+- classes.md, items.md, cities.md, travel.md, art.md, tech.md
+- milestones.md: milestone table, human tasks, launch advice
+- ideas.md: do not build unless asked
+
+## Rules every session
+- Build ONE milestone or one asset batch.
+- Search before opening files. Never read `addons/`, `.godot/` or binary assets.
+- Small diffs. No reprinting files. No unrequested features. Ideas go in `docs/ideas.md`.
+- Tests print failures and one summary line.
+- If a fix fails twice, explain why in 5 lines and ask.
+- Finish: run checks, commit, update "Current milestone", list up to 5 things to playtest, stop.
+- Reply briefly. No code recaps.
+
+## Never
+- No real money, keys, trading or market for crates. No casino imagery.
+- No real people's names, likenesses or voices for rulers.
+- No generated textures, audio or models outside the Blender scripts.
+
+## Compact instructions
+When compacting, keep: current milestone, open bugs, decisions made this session.
