@@ -15,10 +15,13 @@ var interact: bool = false
 var use_item: bool = false  # Q: active items (The Red Button)
 var ready: bool = false  # G: ready for the next wave
 var crouch: bool = false  # C / Ctrl: crouch; while sprinting, slide
+var secondary: bool = false  # RMB: class secondary (M8)
+var special: bool = false  # F: class special
+var dodge: bool = false  # V: dodge
 
 
 func to_array() -> Array:
-	var flags: int = int(jump) | (int(sprint) << 1) | (int(fire) << 2) | (int(interact) << 3) | (int(use_item) << 4) | (int(ready) << 5) | (int(crouch) << 6)
+	var flags: int = int(jump) | (int(sprint) << 1) | (int(fire) << 2) | (int(interact) << 3) | (int(use_item) << 4) | (int(ready) << 5) | (int(crouch) << 6) | (int(secondary) << 7) | (int(special) << 8) | (int(dodge) << 9)
 	return [move.x, move.y, yaw, pitch, flags]
 
 
@@ -44,4 +47,7 @@ static func from_array(data: Variant) -> PlayerInput:
 	input.use_item = flags & 16 != 0
 	input.ready = flags & 32 != 0
 	input.crouch = flags & 64 != 0
+	input.secondary = flags & 128 != 0
+	input.special = flags & 256 != 0
+	input.dodge = flags & 512 != 0
 	return input

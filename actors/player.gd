@@ -49,6 +49,8 @@ var slide_t: float = 0.0
 var slide_cd: float = 0.0
 var slide_dir: Vector3 = Vector3.FORWARD
 var aiming: bool = false  # fired in the last 0.6 s: gun arm up
+var speed_mult: float = 1.0  # class specials (run/class_kit.gd)
+var iframes: float = 0.0  # seconds of dodge invulnerability left (host)
 var _stats: Dictionary = {}
 var _shape: CollisionShape3D
 var _jumps_left: int = 0
@@ -100,7 +102,7 @@ func has_aggro() -> bool:
 func apply_items(totals: Dictionary) -> void:
 	items = totals
 	_recalc_max_hp()
-	speed = base_speed * (1.0 + float(items.get("speed_pct", 0.0)))
+	speed = base_speed * (1.0 + float(items.get("speed_pct", 0.0))) * speed_mult
 
 
 func _recalc_max_hp() -> void:
@@ -142,7 +144,7 @@ func simulate(input: PlayerInput, delta: float) -> void:
 
 ## Host: returns true if this hit put the player down.
 func take_damage(amount: float) -> bool:
-	if not is_standing():
+	if not is_standing() or iframes > 0.0:
 		return false
 	hp = maxf(0.0, hp - amount)
 	if hp <= 0.0 and cheat_used < int(items.get("cheat_death", 0.0)):

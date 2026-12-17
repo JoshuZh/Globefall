@@ -7,6 +7,9 @@
 		"jump_velocity": 7.5,
 		"crouch_speed": 0.5, "slide_boost": 1.35, "slide_time": 0.8, "slide_cooldown": 0.5,
 		"cash_bonus": 0.2,
-		"primary": { "name": "Pistol", "damage": 12, "shots_per_second": 4, "range": 80 }
+		"primary": { "name": "Pistol", "damage": 12, "shots_per_second": 4, "range": 80 },
+		"secondary": { "name": "Parcel bomb", "kind": "parcel_bomb", "cooldown": 6.0, "damage": 40, "radius": 4.0, "fuse": 1.0, "throw": 16.0 },
+		"special": { "name": "Sprint burst", "kind": "sprint_burst", "cooldown": 18.0, "seconds": 4.0, "speed_mult": 1.6 },
+		"dodge": { "distance": 6.0, "seconds": 0.22, "cooldown": 4.0, "iframes": 0.3 }
 	}
 }

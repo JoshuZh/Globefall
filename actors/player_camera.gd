@@ -69,5 +69,8 @@ func read_input() -> PlayerInput:
 	input.fire = aiming and Input.is_action_pressed("fire")
 	input.interact = Input.is_action_pressed("interact")
 	input.use_item = Input.is_action_pressed("use_item")
+	input.secondary = aiming and Input.is_action_pressed("secondary")
+	input.special = aiming and Input.is_action_pressed("special")
+	input.dodge = aiming and Input.is_action_pressed("dodge")
 	input.ready = Input.is_action_pressed("ready_up")
 	return input

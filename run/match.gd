@@ -24,6 +24,7 @@ const SNAPSHOT_EVERY: int = 2  # physics ticks
 
 var input_override: PlayerInput = null  # tests set this instead of devices
 var bot: bool = false  # debug autopilot, see run/bot.gd
+var kit: Node  # class abilities (run/class_kit.gd)
 var stamps: Array = []  # Passport Stamps the host equipped (run/run_rules.gd)
 var resume: Dictionary = {}  # a saved run to continue (core/save_game.gd), host only
 var run_seed: int = 0
@@ -70,6 +71,10 @@ func _ready() -> void:
 	spawn_fx.session = session
 	add_child(spawn_fx)
 	economy.setup(players, enemies, session, run_seed, stats)
+	kit = preload("res://run/class_kit.gd").new()
+	kit.name = "Kit"
+	add_child(kit)
+	kit.setup(self)
 	run.setup(self)
 	city.ghosts.notify = economy._notify
 	change_city(run.current_city())
@@ -85,6 +90,7 @@ func _ready() -> void:
 		enemies.enemy_killed.connect(economy.on_enemy_killed)
 		session.phase_changed.connect(economy.on_phase)
 		session.run_reset.connect(economy.reset_run)
+		session.run_reset.connect(kit.reset)
 		economy.ready_peers = _connected_ready_peers
 		multiplayer.peer_connected.connect(_add_player)
 		multiplayer.peer_disconnected.connect(_remove_player)
@@ -97,6 +103,7 @@ func _ready() -> void:
 ## Host and clients: swap the stage for another city (M6). The host calls
 ## this when the team flies on; clients follow the city id in snapshots.
 func change_city(id: String) -> void:
+	kit.bombs.clear()
 	if city.set_scene != null:
 		city.unload()
 	enemies.clear()
@@ -173,16 +180,13 @@ func _step_host(delta: float) -> void:
 			input = PlayerInput.new()
 			input.yaw = p.yaw
 		var was_sliding: bool = p.sliding
+		var dashed: bool = kit.step(p, input, delta)  # secondary, special, dodge (run/class_kit.gd)
 		if p.riding:
 			p.yaw = input.yaw  # seated: the vehicle moves them (actors/vehicle.gd)
 			p.pitch = input.pitch
-		else:
+		elif not dashed:
 			p.simulate(input, delta)
-		if p.sliding and not was_sliding and Modifiers.get_fx("slide_hurt") > 0.0:
-			p.hp = maxf(1.0, p.hp - Modifiers.get_fx("slide_hurt"))  # Overclock
-		if was_sliding and not p.sliding and float(p.items.get("slide_shock", 0.0)) > 0.0:
-			for e: Node3D in enemies.live_enemies().filter(func(x: Node3D) -> bool: return x.global_position.distance_to(p.global_position) < 3.5):
-				enemies.hit(e, float(p.items["slide_shock"]), id)  # Gavel souvenir
+		kit.after_move(p, was_sliding, delta)
 		Heat.step(p, city.weather(), delta)
 		if run.plane.contains(p.position) and p.position.y < run.plane.position.y - 15.0:
 			p.position = run.plane.spawn_point(p.get_index())  # fell off a wing
@@ -204,6 +208,7 @@ func _step_host(delta: float) -> void:
 	session.host_step(delta, _inputs)
 	run.host_step(delta, _inputs)
 	economy.step(delta, _time)
+	kit.world_step(delta)
 	var standing: Array = session.standing_players()
 	enemies.step(delta, standing)
 	projectiles.step(delta, standing + city.civilians.live())
@@ -215,6 +220,7 @@ func _step_host(delta: float) -> void:
 	city.allies.step(delta)
 	if _tick % SNAPSHOT_EVERY == 0:
 		var snap: Dictionary = Snapshot.encode(players.get_children(), enemies.encode(), projectiles.encode(), session.encode(), city.encode())
+		snap["k"] = kit.encode()  # cooldowns, parcels, blasts
 		if session.phase in ["globe", "flight", "victory"] or _tick % 30 == 0:
 			snap["r"] = run.encode()  # rarely changes in a city; keeps packets under the MTU
 		if session.phase in ["globe", "flight"] or _tick % 30 == 0 or not economy.luggage.pending.is_empty():
@@ -267,6 +273,8 @@ func _receive_snapshot(data: Variant) -> void:
 		run.apply_snapshot(data["r"])
 	if data is Dictionary and (data as Dictionary).has("t"):
 		run.story.apply_snapshot(data["t"])
+	if data is Dictionary and (data as Dictionary).has("k"):
+		kit.apply_snapshot(data["k"])
 	if data is Dictionary and (data as Dictionary).has("l"):
 		economy.luggage.apply_snapshot(data["l"])
 

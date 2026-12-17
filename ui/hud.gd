@@ -64,7 +64,7 @@ func _ready() -> void:
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_info.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_info.offset_left = 16
-	_info.offset_top = -120
+	_info.offset_top = -145
 	_info.offset_bottom = -10
 	var visual: Node = get_node_or_null("/root/Visual")
 	if visual != null:
@@ -108,7 +108,8 @@ func _process(delta: float) -> void:
 	var me_text: String = "-"
 	if me != null:
 		me_text = "HP %d / %d   Level %d   XP %d / %d   Cash $%d%s" % [ceili(minf(me.hp, me.max_hp)), ceili(me.max_hp), me.level, int(me.xp), int(me.xp_next), me.cash, ("   OUTRAGE -15% damage" if me.outrage > 0.0 else "") + ("   GUN JAMMED (heatwave)" if me.jam > 0.0 else ("   Heat %d%%" % int(me.heat) if me.heat > 1.0 else ""))]
-	_info.text = "%s  |  players %d  |  %s\n%s\nWASD move  Mouse aim  LMB fire  Space jump  Shift sprint  C crouch (sprint+C slide)  E revive (hold) / shop  Q item  G ready\nF3 pixels  F4/F5 pixel size  Esc free mouse%s" % [
+	me_text += _kit_line(me)
+	_info.text = "%s  |  players %d  |  %s\n%s\nWASD move  Mouse aim  LMB fire  Space jump  Shift sprint  C crouch (sprint+C slide)  E revive / shop  Q item  RMB secondary  F special  V dodge  G ready\nF3 pixels  F4/F5 pixel size  Esc free mouse%s" % [
 		"HOST" if mp.is_server() else "CLIENT", players.get_child_count(), me_text, _status_line(me, s),
 		("  F8 +Doom  F9 clear wave (host, debug)" if mp.is_server() and OS.is_debug_build() else "") + ("  F6 invite (Steam)" if Net.steam.lobby_id != 0 else "")]
 	var on_plane: bool = s.phase in ["globe", "flight"]
@@ -186,6 +187,19 @@ func _banner_text(s: Node) -> String:
 		"run_over":
 			return "RUN OVER: no Second Winds left\nRestarting in %d" % ceili(maxf(s.timer, 0.0))
 	return ""
+
+
+## Class ability cooldowns (M8): "RMB Parcel bomb ready", etc.
+func _kit_line(me: Node) -> String:
+	if me == null or me._stats.is_empty():
+		return ""
+	var s: Dictionary = get_parent().kit.st(me.peer_id)
+	var parts: PackedStringArray = []
+	for e: Array in [["RMB", "secondary", "sec"], ["F", "special", "spec"], ["V", "dodge", "dodge"]]:
+		if me._stats.has(e[1]):
+			var t: float = float(s[e[2]])
+			parts.append("%s %s %s" % [e[0], me._stats[e[1]].get("name", "Dodge"), "ready" if t <= 0.0 else "%ds" % ceili(t)])
+	return "\n" + "   ".join(parts)
 
 
 func _seat(peer: int) -> int:

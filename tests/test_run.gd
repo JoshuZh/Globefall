@@ -134,8 +134,7 @@ func test_bosses_gimmicks_and_weak_points() -> void:
 		k.hit(1000.0 * 0.3 / 0.35, "body")
 		check_eq(crews.size(), 1, "Kurogane splits once at 70%")
 		check_eq(int(crews[0].get("drone", 0)), 2, "two drones break off")
-		await s._frames(2)
-		check(not k._drones[0].visible and k._drones[2].visible, "split drones leave his body")
+		check(await s._wait(func() -> bool: return not k._drones[0].visible and k._drones[2].visible, 30), "split drones leave his body")
 		host.change_city("washington")
 		await s._frames(2)
 		var g: Node = host.city.boss

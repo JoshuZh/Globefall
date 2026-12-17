@@ -56,6 +56,9 @@ static func input(m: Node, time: float) -> PlayerInput:
 	input.move = Vector2(local.x, -local.z)
 	input.sprint = dir != Vector3.ZERO and not can_see
 	input.crouch = input.sprint and fmod(time + me.peer_id % 7, 6.0) < 0.5  # a slide now and then
+	input.secondary = can_see and me.global_position.distance_to(aim) < 15.0 and fmod(time, 0.6) < 0.3  # parcel bombs
+	input.special = input.sprint and fmod(time, 10.0) < 0.3
+	input.dodge = can_see and fmod(time + me.peer_id % 5, 7.0) < 0.1
 	_finish_boss(m)
 	if m.session.phase == "globe" and m.session.timer < 17.0 and not m.run.votes.has(m.multiplayer.get_unique_id()) and not m.run.options.is_empty() and fmod(time, 1.0) < 0.05:
 		m.run.request_vote.rpc_id(1, m.run.options[m.multiplayer.get_unique_id() % m.run.options.size()])

@@ -146,6 +146,13 @@
     "problems": [],
     "tris": 276
   },
+  "parcel": {
+    "floating": [],
+    "kind": "prop",
+    "parts": 4,
+    "problems": [],
+    "tris": 48
+  },
   "pit_king": {
     "floating": [],
     "kind": "boss",
