@@ -31,6 +31,12 @@ static func input(m: Node, time: float) -> PlayerInput:
 			target = null
 	if m.session.phase == "intermission":
 		target = null
+	var job: Variant = _plane_job(m, me)
+	if job != null:
+		goal = job
+		stand_off = 1.0
+		target = null
+	input.ready = input.ready or m.run.events.kind == "distress"
 	var space: PhysicsDirectSpaceState3D = m.get_world_3d().direct_space_state
 	var aim: Vector3 = Vector3.ZERO
 	var can_see: bool = false
@@ -60,6 +66,20 @@ static func input(m: Node, time: float) -> PlayerInput:
 	return input
 
 
+## On the plane: put out fires, strap cargo, else patch the hull.
+static func _plane_job(m: Node, me: Node3D) -> Variant:
+	var ev: Node = m.run.events
+	if ev.kind == "fire" or ev.kind == "turbulence":
+		var best: Variant = null
+		for i: int in ev.points.size():
+			if ev.progress[i] < ev.HOLD and (best == null or me.global_position.distance_to(ev.points[i]) < me.global_position.distance_to(best)):
+				best = ev.points[i]
+		return best
+	if m.session.phase == "globe" and m.run.plane.hull < 100.0:
+		return m.run.plane.spot("repair_free")
+	return null
+
+
 ## Flat direction along the navigation mesh (re-pathed twice a second).
 static func _travel(m: Node, me: Node3D, goal: Vector3) -> Vector3:
 	var nav: RID = m.get_world_3d().navigation_map
@@ -76,7 +96,7 @@ static func _travel(m: Node, me: Node3D, goal: Vector3) -> Vector3:
 	return last.normalized() if last.length() > 0.5 else Vector3.ZERO
 
 
-## The bots cannot always beat the boss: after 120 s the host finishes it
+## The bots cannot always beat the boss: after 60 s the host finishes it
 ## (F9) so a recorded run still reaches liberation and the photocard.
 static func _finish_boss(m: Node) -> void:
 	if not m.city.boss.active:
@@ -85,7 +105,7 @@ static func _finish_boss(m: Node) -> void:
 	if not m.multiplayer.is_server():
 		return
 	m.set_meta("boss_t", float(m.get_meta("boss_t", 0.0)) + 1.0 / Engine.physics_ticks_per_second)
-	if m.get_meta("boss_t") > 120.0:
+	if m.get_meta("boss_t") > 60.0:
 		print("BOT: F9 finishes the boss at %d HP" % int(m.city.boss.hp))
 		preload("res://run/host_actions.gd").debug_clear(m)
 

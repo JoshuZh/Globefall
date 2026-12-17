@@ -87,7 +87,7 @@ func _process(delta: float) -> void:
 	var mp: MultiplayerAPI = m.multiplayer
 	var players: Node = m.get_node("Players")
 	var s: Node = m.get_node("Session")
-	var photo: bool = s.phase == "photocard" or s.phase == "globe"
+	var photo: bool = s.phase == "photocard"
 	for c: Control in [_info, _crosshair, _wave, _doom_bar, _doom_label, _boss_label, _boss_bar]:
 		c.visible = not photo
 	if photo:
@@ -158,6 +158,12 @@ func _banner_text(s: Node) -> String:
 			return "CITY HELD! All waves cleared\nRestarting in %d" % ceili(maxf(s.timer, 0.0))
 		"active":
 			return get_parent().city.field_weather.status()
+		"globe":
+			return "ON THE PLANE   Hull %d%%\nVote at the map table (keys 1-3). Hold E at the back to repair" % int(get_parent().run.plane.hull)
+		"flight":
+			var r: Node = get_parent().run
+			var ev: String = r.events.status(get_parent().players.get_child_count())
+			return ev if ev != "" else "Flying to %s...   Hull %d%%" % [str(r.city_info(r.chosen).get("name", r.chosen)), int(r.plane.hull)]
 		"run_over":
 			return "RUN OVER: no Second Winds left\nRestarting in %d" % ceili(maxf(s.timer, 0.0))
 	return ""

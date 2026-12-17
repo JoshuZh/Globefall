@@ -76,6 +76,8 @@ func test_three_city_run_completes() -> void:
 				check(await s._wait(func() -> bool: return client.session.phase == "globe"), "no globe after %s" % city_id)
 				check(not client.run.options.has(city_id), "freed city offered again")
 				host.session.timer = 0.0
+				check(await s._wait(func() -> bool: return host.session.phase == "flight"), "no take-off from %s" % city_id)
+				host.session.timer = 0.0
 				check(await s._wait(func() -> bool: return client.city.id != city_id and client.session.phase == "intermission"), "did not leave %s" % city_id)
 		check(await s._wait(func() -> bool: return client.session.phase == "victory" and client.run.grades.size() == 3), "run did not complete")
 		check_eq(host.run.route.size(), 3, "three cities")
@@ -246,4 +248,117 @@ func test_resume_saved_run() -> void:
 		check_eq(host.session.phase, "globe", "resumed run opens on the globe")
 		check_eq(host.run.options, ["washington"], "only the unfreed city is offered")
 		SaveGame.erase(SAVE)
+	await _finish()
+
+
+# ---- M6A: plane hub, routes, hull, flight events ----
+
+const Routes := preload("res://run/routes.gd")
+const SeededRng := preload("res://core/rng.gd")
+
+
+func test_every_seeded_map_has_an_open_route() -> void:
+	var cfg: Dictionary = GameData.load_json("run.json")
+	cfg["pool"] = ["sydney", "tokyo", "washington", "pyongyang", "london"]
+	cfg["pins"]["pyongyang"] = [39.0, 125.7]
+	cfg["pins"]["london"] = [51.5, -0.1]
+	cfg["finale"] = "london"
+	cfg["closure_chance"] = 1.0
+	var closed_seen: int = 0
+	var locked_seen: int = 0
+	for seed: int in 500:
+		var rng: SeededRng = SeededRng.new(seed)
+		var hull: float = [100.0, 25.0, 0.0][seed % 3]
+		var visited: Array = ["sydney"] if seed % 2 == 0 else ["sydney", "tokyo", "pyongyang", "london"]
+		var l: Array = Routes.legs(cfg, str(visited.back()), visited, hull, rng)
+		if Routes.open_ids(l).is_empty():
+			check(false, "seed %d hull %d: no open route" % [seed, hull])
+			return
+		for x: Dictionary in l:
+			check(not (x["id"] == "london" and str(x["why"]).contains(" over ")), "the finale was closed by a storm")
+			closed_seen += 1 if str(x["why"]).contains(" over ") else 0
+			locked_seen += 1 if str(x["why"]).begins_with("Too far") else 0
+	check(closed_seen > 100, "storms never closed a city")
+	check(locked_seen > 50, "a damaged plane never lost a long leg")
+	var last: Array = Routes.legs(cfg, "sydney", ["sydney", "tokyo", "pyongyang", "london"], 0.0, SeededRng.new(3))
+	check_eq(Routes.open_ids(last), ["washington"], "the only city left is always open")
+	check_near(Routes.km([-33.9, 151.2], [35.7, 139.7]), 7820.0, 60.0, "Sydney-Tokyo distance")
+
+
+func test_hull_repair_and_emergency_landing() -> void:
+	var s: RefCounted = _env()
+	if await s._setup():
+		var host: Node = s._host_match()
+		await _quiet(host)
+		var plane: Node3D = host.run.plane
+		var doom0: float = host.session.doom.value
+		plane.damage(250.0)
+		check_eq(plane.landings, 1, "landing at 0 hull")
+		check_near(plane.hull, 30.0, 0.01, "hull patched to 30")
+		check_near(host.session.doom.value, doom0 + 5.0, 0.01, "Doom +5% on landing")
+		var p: Node3D = s._player(host, 1)
+		var input := PlayerInput.new()
+		input.interact = true
+		p.cash = 5
+		p.global_position = plane.spot("repair_cash")
+		for i: int in 120:
+			plane.repair_step(1.0 / 60.0, host.players, {1: input})
+		check_eq(p.cash, 0, "paid repair spends cash")
+		check_near(plane.hull, 35.0, 1.01, "1 cash per point, stops when broke")
+		var doom1: float = host.session.doom.value
+		p.global_position = plane.spot("repair_free")
+		for i: int in 600:
+			plane.repair_step(1.0 / 60.0, host.players, {1: input})
+		check_near(plane.hull, 100.0, 0.01, "free repair to full")
+		check_near(host.session.doom.value - doom1, 65.0 * 0.08, 0.1, "free repair costs Doom")
+	await _finish()
+
+
+func test_plane_hub_and_flight_events() -> void:
+	var s: RefCounted = _env()
+	if await s._setup():
+		var host: Node = s._host_match()
+		var client: Node = s._client_match()
+		await _quiet(host)
+		var plane: Node3D = host.run.plane
+		await s._frames(20)
+		var nav: RID = host.get_world_3d().navigation_map
+		var start: Vector3 = Director.snap(nav, plane.spawn_point(0))
+		check(start.distance_to(plane.spawn_point(0)) < 1.5, "no navmesh on the plane")
+		for name: String in ["map_table", "repair_cash", "repair_free"]:
+			check(Director.reachable(nav, Director.snap(nav, plane.spot(name)), start), "cannot walk to the %s" % name)
+		for a: Vector3 in plane.spots("fires") + plane.spots("pirates"):
+			check(Director.reachable(nav, Director.snap(nav, a), start), "cannot walk to %s" % str(a))
+		host.run.legs = [{"id": "tokyo", "km": 7820.0, "open": true, "why": ""}]
+		host.run.options = ["tokyo"]
+		host.run.cfg["events"]["chance"] = 1.0
+		host.session._set_phase("globe", 30.0)
+		var ev: Node = host.run.events
+		var kinds: Dictionary = {}
+		for i: int in 40:
+			host.enemies.clear()
+			host.session._set_phase("globe", 30.0)
+			host.run._take_off("tokyo")
+			kinds[ev.kind] = true
+			ev._end(host, "")
+		check_eq(kinds.size(), 4, "all four events roll")
+		host.enemies.clear()
+		host.session._set_phase("globe", 30.0)
+		for i: int in 200:
+			host.run._take_off("tokyo")
+			if ev.kind == "fire":
+				break
+			ev._end(host, "")
+			host.enemies.clear()
+		check(await s._wait(func() -> bool: return client.run.events.kind == "fire" and client.run.events.points.size() >= 2), "client does not see the fire")
+		var hull0: float = plane.hull
+		await s._frames(60)
+		check(plane.hull < hull0, "burning engine does not hurt the hull")
+		var p: Node3D = s._player(host, 1)
+		for i: int in ev.points.size():
+			ev.progress[i] = ev.HOLD
+		await s._frames(3)
+		check(not ev.active(), "fire event did not end when all fires were out")
+		check(await s._wait(func() -> bool: return client.session.phase == "intermission" and client.city.id == "tokyo"), "did not land after the event")
+		check(p.global_position.distance_to(host.city.player_spawn(0)) < 6.0, "players left on the plane after landing")
 	await _finish()

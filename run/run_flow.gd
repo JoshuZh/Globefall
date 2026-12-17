@@ -1,19 +1,31 @@
 extends Node
 ## The run (M6): which cities this run visits. After each photocard the
-## team votes on the globe map for the next stop; after the last city the
-## run is complete. Doom, levels, cash and items carry between cities.
+## team boards the plane hub (M6A) and votes at the map table for the next
+## stop (storms may close one, a damaged plane cannot fly long legs), then
+## flies; half the legs bring a flight event. After the last city the run
+## is complete. Doom, levels, cash, items and hull carry between cities.
 ## Host-authoritative: clients only send votes and draw the result.
 
 signal city_changed(city_id: String)
 
 const GameData := preload("res://core/game_data.gd")
 const SaveGame := preload("res://core/save_game.gd")
+const Routes := preload("res://run/routes.gd")
+const SeededRng := preload("res://core/rng.gd")
+const PlaneScript := preload("res://run/plane.gd")
+const EventsScript := preload("res://run/flight_events.gd")
+const EVENTS: Array[String] = ["pirates", "fire", "turbulence", "distress"]
 
 var cfg: Dictionary = {}
 var route: Array = []  # cities freed or being fought, in order
 var options: Array = []  # next-stop choices while on the globe map
 var votes: Dictionary = {}  # peer -> city id
 var grades: Array = []  # photocard grade per freed city
+var legs: Array = []  # this leg's choices with open/closed and why (run/routes.gd)
+var chosen: String = ""  # where the plane is flying
+var plane: Node3D
+var events: Node3D
+var _rng: SeededRng
 var save_path: String = SaveGame.RUN_PATH
 var _saved_players: Array = []  # from a resumed save, applied by join order
 var _resume: Dictionary = {}
@@ -24,11 +36,22 @@ func setup(m: Node) -> void:
 	_m = m
 	cfg = GameData.load_json("run.json")
 	route = [start_city()]
+	_rng = SeededRng.new(m.run_seed).fork("route")
+	if plane == null:
+		plane = PlaneScript.new()
+		plane.name = "Plane"
+		m.add_child(plane)
+		plane.build()
+		plane.session = m.session
+		plane.notify = func(_peer: int, text: String) -> void: _tell_all(text)
+		events = EventsScript.new()
+		plane.add_child(events)
 	_resume = SaveGame.migrate(m.resume) if m.multiplayer.is_server() else {}
 	if not _resume.is_empty():
 		route = _resume.get("route", route).duplicate()
 		grades = _resume.get("grades", []).duplicate()
 		_saved_players = _resume.get("players", [])
+		plane.hull = float(_resume.get("hull", 100.0))
 	if m.multiplayer.is_server() and not m.session.city_finished.is_connected(_on_city_finished):
 		m.session.city_finished.connect(_on_city_finished)
 		m.session.run_reset.connect(_on_run_reset)
@@ -92,18 +115,61 @@ func _on_city_finished() -> void:
 		SaveGame.erase(save_path)
 		_m.session.set_run_complete(float(cfg.get("run_complete_seconds", 14.0)))
 		return
-	options = (cfg.get("pool", []) as Array).filter(func(c: String) -> bool: return not route.has(c))
+	legs = Routes.legs(cfg, str(route.back()), route, plane.hull, _rng)
+	options = Routes.open_ids(legs)
 	votes.clear()
+	chosen = ""
 	_m.session.go_to_globe(float(cfg.get("globe_seconds", 25.0)))
+	for p: Node3D in _m.players.get_children():
+		p.position = plane.spawn_point(p.get_index())
+		p.velocity = Vector3.ZERO
 	SaveGame.save_run(save_path, snapshot_for_save())
 
 
-## Host, every tick.
-func host_step() -> void:
-	if _m.session.phase != "globe" or options.is_empty():
+## Host, every tick: repairs and the vote on the ground, events in the air.
+func host_step(delta: float, inputs: Dictionary) -> void:
+	match _m.session.phase:
+		"globe":
+			plane.repair_step(delta, _m.players, inputs)
+			if not options.is_empty() and (_m.session.timer <= 0.0 or votes.size() >= _m.players.get_child_count()):
+				_take_off(winner())
+		"flight":
+			var over: bool = events.host_step(delta, _m, inputs) if events.active() else false
+			if over or _m.session.timer <= 0.0:
+				if events.active():
+					events._timeout(_m)
+				travel(chosen)
+
+
+## Host: leave for `id`. Storms shake the plane; half the legs roll an event.
+func _take_off(id: String) -> void:
+	chosen = id
+	if legs.any(func(l: Dictionary) -> bool: return not l["open"] and str(l["why"]).contains(" over ")):
+		plane.damage(float(cfg.get("plane", {}).get("storm_hull", 8.0)))
+	var ev: Dictionary = cfg.get("events", {})
+	if _rng.randf() >= float(ev.get("chance", 0.5)):
+		_m.session._set_phase("flight", float(ev.get("cruise_seconds", 6.0)))
 		return
-	if _m.session.timer <= 0.0 or votes.size() >= _m.players.get_child_count():
-		travel(winner())
+	var kind: String = EVENTS[_rng.randi_range(0, EVENTS.size() - 1)]
+	var k: Dictionary = ev.get(kind, {})
+	var secs: float = float(k.get("seconds", _rng.randf_range(60.0, 90.0)))
+	_m.session._set_phase("flight", secs + 0.5)
+	events.start(kind, k, plane, secs, _rng)
+	if kind == "pirates":
+		var n: int = int(k.get("pirates", 3)) + _m.players.get_child_count()
+		var at: Array = plane.spots("pirates")
+		for i: int in n:
+			var e: Node = _m.enemies.spawn("grunt" if i % 3 else "shooter", "", at[i % at.size()], float(k.get("pirate_hp", 35.0)))
+			e.home = at[i % at.size()]
+			var them: Array = _m.session.standing_players()
+			if not them.is_empty():
+				e.alert(them[0])
+	_tell_all(events.status(_m.players.get_child_count()))
+
+
+func _tell_all(text: String) -> void:
+	for p: Node in _m.players.get_children():
+		_m.economy._notify(p.peer_id, text)
 
 
 func winner() -> String:
@@ -140,6 +206,9 @@ func _on_run_reset() -> void:
 	grades.clear()
 	options.clear()
 	votes.clear()
+	legs.clear()
+	plane.hull = 100.0
+	_rng = SeededRng.new(_m.run_seed).fork("route")
 	if _m.city.id != start_city():
 		_m.change_city(start_city())
 
@@ -148,12 +217,21 @@ func encode() -> Array:
 	var v: Array = []
 	for peer: int in votes:
 		v.append_array([peer, votes[peer]])
-	return [route, options, v, grades]
+	var l: Array = []
+	for x: Dictionary in legs:
+		l.append_array([x["id"], x["open"], x["why"], x["km"]])
+	return [route, options, v, grades, l, plane.encode(), events.encode(), chosen]
 
 
 func apply_snapshot(s: Variant) -> void:
-	if not s is Array or (s as Array).size() != 4:
+	if not s is Array or (s as Array).size() != 8:
 		return
+	legs.clear()
+	for i: int in range(0, (s[4] as Array).size() - 3, 4):
+		legs.append({"id": s[4][i], "open": s[4][i + 1], "why": s[4][i + 2], "km": s[4][i + 3]})
+	plane.apply_snapshot(s[5])
+	events.apply_snapshot(s[6])
+	chosen = str(s[7])
 	route = s[0]
 	options = s[1]
 	grades = s[3]
@@ -168,4 +246,4 @@ func snapshot_for_save() -> Dictionary:
 	for p: Node in _m.players.get_children():
 		players.append({"level": p.level, "xp": p.xp, "cash": p.cash, "items": _m.economy.inventory(p.peer_id).to_array()})
 	return {"seed": _m.run_seed, "route": route, "grades": grades, "options": options,
-		"doom": _m.session.doom.value, "second_winds": _m.session.second_winds, "players": players}
+		"doom": _m.session.doom.value, "hull": plane.hull, "second_winds": _m.session.second_winds, "players": players}

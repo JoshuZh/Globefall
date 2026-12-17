@@ -97,6 +97,7 @@ func test_liberation_then_photocard_then_globe() -> void:
 		var host: Node = s._host_match()
 		var client: Node = s._client_match()
 		host.run.save_path = "user://test_run.json"
+		host.run.cfg["closure_chance"] = 0.0  # no storms: the vote below must be allowed
 		await _start_wave(host, 3)
 		host.session.doom.value = 10.0
 		host.city.clear_time = 300.0
@@ -125,6 +126,8 @@ func test_liberation_then_photocard_then_globe() -> void:
 		client.run.request_vote.rpc_id(1, "washington")
 		check(await s._wait(func() -> bool: return host.run.votes.size() == 1), "client vote not counted")
 		host.run.request_vote("washington")
+		check(await s._wait(func() -> bool: return host.session.phase == "flight"), "plane did not take off")
+		host.session.timer = 0.0
 		check(await s._wait(func() -> bool: return client.city.id == "washington" and client.session.phase == "intermission" and client.session.wave_index == 0), "client did not fly to the voted city")
 		check_eq(host.run.route, ["sydney", "washington"], "route")
 		check_near(host.session.doom.value, 5.0, 0.01, "Doom carries to the next city")

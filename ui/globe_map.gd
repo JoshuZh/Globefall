@@ -1,6 +1,8 @@
 extends Control
-## The globe map between cities (M6). Shows the route so far and the next
-## stops; each player votes with 1-3 (or clicks a card). Most votes wins
+## The globe map between cities (M6), on the plane's map table (M6A).
+## Cards for the next stops are always shown on the plane (closed ones say
+## why); the globe itself opens when you stand at the map table. Each
+## player votes with 1-3 (or clicks a card). Most votes wins
 ## when everyone has voted or the timer runs out (ties: the first card).
 ## Drawn with lines and dots only: a turning globe with a lat/long grid.
 
@@ -15,6 +17,7 @@ var _title: Label
 var _cards: VBoxContainer
 var _spin: float = 0.0
 var _shown_options: Array = []
+var _full: bool = false  # standing at the map table
 
 
 func _ready() -> void:
@@ -46,17 +49,22 @@ func _process(delta: float) -> void:
 		return
 	_spin += delta * 0.15
 	var run: Node = _m.run
-	if run.options != _shown_options:
-		_build_cards(run.options)
+	var ids: Array = run.legs.map(func(l: Dictionary) -> String: return l["id"])
+	if ids != _shown_options:
+		_build_cards(ids)
+	var me: Node3D = _m.players.get_node_or_null(str(_m.multiplayer.get_unique_id()))
+	_full = me != null and me.global_position.distance_to(run.plane.spot("map_table")) < 4.0
 	var mine: String = str(run.votes.get(_m.multiplayer.get_unique_id(), ""))
 	for i: int in _cards.get_child_count():
 		var b: Button = _cards.get_child(i)
-		var id: String = run.options[i]
+		var leg: Dictionary = run.legs[i]
+		var id: String = leg["id"]
 		var info: Dictionary = run.city_info(id)
-		b.text = "[%d] %s%s\n%s, \"%s\"\nWeather: %s    Votes: %d" % [i + 1, str(info.get("name", id)).to_upper(), "  (your vote)" if mine == id else "",
-			info.get("ruler", ""), info.get("title", ""), info.get("weather", {}).get("name", "clear"), run.votes.values().count(id)]
-	_title.text = "WHERE NEXT?  City %d of %d   Doom %d%%\nVote with 1-%d.  Leaving in %d" % [run.route.size() + 1, int(run.cfg.get("cities_per_run", 3)),
-		int(_m.session.doom.value), run.options.size(), ceili(maxf(_m.session.timer, 0.0))]
+		b.disabled = not leg["open"]
+		b.text = "[%d] %s  %d km%s\n%s, \"%s\"\n%s" % [i + 1, str(info.get("name", id)).to_upper(), int(leg["km"]), "  (your vote)" if mine == id else "",
+			info.get("ruler", ""), info.get("title", ""), ("CLOSED: " + str(leg["why"])) if not leg["open"] else "Weather: %s    Votes: %d%s" % [info.get("weather", {}).get("name", "clear"), run.votes.values().count(id), ("   (" + str(leg["why"]) + ")") if leg["why"] != "" else ""]]
+	_title.text = "WHERE NEXT?  City %d of %d   Doom %d%%\nHull %d%%   Vote with 1-%d.  Take-off in %d" % [run.route.size() + 1, int(run.cfg.get("cities_per_run", 3)),
+		int(_m.session.doom.value), int(run.plane.hull), run.legs.size(), ceili(maxf(_m.session.timer, 0.0))]
 	queue_redraw()
 
 
@@ -83,12 +91,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var n: int = (event as InputEventKey).keycode - KEY_1
-	if n >= 0 and n < _m.run.options.size():
-		vote(_m.run.options[n])
+	if n >= 0 and n < _m.run.legs.size() and _m.run.legs[n]["open"]:
+		vote(_m.run.legs[n]["id"])
 		get_viewport().set_input_as_handled()
 
 
 func _draw() -> void:
+	_title.visible = _full
+	if not _full:
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.03, 0.08, 0.92))
 	var c: Vector2 = Vector2(size.x * 0.36, size.y * 0.55)
 	var r: float = minf(size.x, size.y) * 0.36

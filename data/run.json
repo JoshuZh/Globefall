@@ -5,5 +5,17 @@
 	"pool": ["sydney", "tokyo", "washington"],
 	"globe_seconds": 25.0,
 	"run_complete_seconds": 14.0,
+	"_routes": "M6A: a storm may close one city per leg (closure_chance); below plane.low_hull, legs over long_km are locked. There is always one open route.",
+	"closure_chance": 0.35,
+	"long_km": 10000,
+	"low_hull": 30,
+	"plane": { "storm_hull": 8, "landing_hull": 30, "landing_doom": 5, "repair_per_second": 12, "free_repair_doom_per_point": 0.08 },
+	"events": {
+		"chance": 0.5, "cruise_seconds": 6,
+		"pirates": { "pirates": 3, "pirate_hp": 35, "pirate_hull_per_second": 0.6 },
+		"fire": { "fire_hull_per_second": 1.5, "fire_timeout_hull": 15 },
+		"turbulence": { "seconds": 25, "cargo_cash_loss": 0.08 },
+		"distress": { "seconds": 15, "distress_doom": 3 }
+	},
 	"pins": { "sydney": [-33.9, 151.2], "tokyo": [35.7, 139.7], "washington": [38.9, -77.0] }
 }

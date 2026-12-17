@@ -165,7 +165,10 @@ func _step_host(delta: float) -> void:
 			input.yaw = p.yaw
 		p.simulate(input, delta)
 		Heat.step(p, city.weather(), delta)
-		if p.position.y < FALL_LIMIT:
+		if run.plane.contains(p.position) and p.position.y < run.plane.position.y - 15.0:
+			p.position = run.plane.spawn_point(p.get_index())  # fell off a wing
+			p.velocity = Vector3.ZERO
+		elif p.position.y < FALL_LIMIT:
 			p.position = city.player_spawn(p.get_index())
 			p.velocity = Vector3.ZERO
 		if input.fire and p.is_standing() and Heat.can_fire(p) and _pistols[id].try_fire(_time, p.fire_rate_mult()):
@@ -177,7 +180,7 @@ func _step_host(delta: float) -> void:
 		if input.use_item:
 			economy.use_item(id)
 	session.host_step(delta, _inputs)
-	run.host_step()
+	run.host_step(delta, _inputs)
 	economy.step(delta, _time)
 	var standing: Array = session.standing_players()
 	enemies.step(delta, standing)
@@ -190,7 +193,8 @@ func _step_host(delta: float) -> void:
 	city.allies.step(delta)
 	if _tick % SNAPSHOT_EVERY == 0:
 		var snap: Dictionary = Snapshot.encode(players.get_children(), enemies.encode(), projectiles.encode(), session.encode(), city.encode())
-		snap["r"] = run.encode()
+		if session.phase in ["globe", "flight", "victory"] or _tick % 30 == 0:
+			snap["r"] = run.encode()  # rarely changes in a city; keeps packets under the MTU
 		for id: int in _connected_ready_peers():
 			_receive_snapshot.rpc_id(id, snap)
 
@@ -232,8 +236,8 @@ func _receive_snapshot(data: Variant) -> void:
 	projectiles.apply_snapshot(s["shots"])
 	session.apply_snapshot(s["session"])
 	city.apply_snapshot(s["city"])
-	if data is Dictionary:
-		run.apply_snapshot(data.get("r"))
+	if data is Dictionary and (data as Dictionary).has("r"):
+		run.apply_snapshot(data["r"])
 
 
 @rpc("authority", "call_remote", "unreliable")
