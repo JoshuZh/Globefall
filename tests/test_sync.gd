@@ -66,8 +66,8 @@ func _client_match() -> Node:
 	return _client_vp.get_node("Match")
 
 
-func _wait(condition: Callable) -> bool:
-	for i: int in TIMEOUT_FRAMES:
+func _wait(condition: Callable, frames: int = TIMEOUT_FRAMES) -> bool:
+	for i: int in frames:
 		if condition.call():
 			return true
 		await tree.physics_frame

@@ -100,12 +100,11 @@ static func hunt(e: Node3D, delta: float, seen: Node3D, standing: Array, nav: RI
 	if seen != null:
 		e.target = seen
 		e.lost_t = 0.0
+		e.last_seen = seen.global_position  # only where it really saw you
 		if e.state == SEARCH:
 			e._set_state(CHASE)
 	else:
 		e.lost_t += delta
-	if e.target != null and e.lost_t < 0.3:
-		e.last_seen = e.target.global_position
 	if not e.hunting_civilian and should_give_up(e):
 		e.target = null
 		e.patrol_to = e.home
