@@ -41,6 +41,8 @@ func load_city(city_id: String) -> void:
 	boss.name = "Boss"
 	add_child(boss)
 	boss.setup(data.get("boss", {}).get("pit_king", {}))
+	boss.arena_centre = zone_centre("boss_area")
+	boss.arena_radius = float(layout.get("boss_area", {}).get("radius", 0.0))
 
 
 ## Where player `index` (re)appears: around the spawn in the safe zone.

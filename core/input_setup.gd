@@ -12,6 +12,7 @@ static func ensure_actions() -> void:
 	_add("move_back", [_key(KEY_S), _axis(JOY_AXIS_LEFT_Y, 1.0)])
 	_add("jump", [_key(KEY_SPACE), _button(JOY_BUTTON_A)])
 	_add("sprint", [_key(KEY_SHIFT), _button(JOY_BUTTON_LEFT_STICK)])
+	_add("crouch", [_key(KEY_C), _key(KEY_CTRL), _button(JOY_BUTTON_RIGHT_STICK)])
 	_add("fire", [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
 	_add("interact", [_key(KEY_E), _button(JOY_BUTTON_X)])
 	_add("use_item", [_key(KEY_Q), _button(JOY_BUTTON_Y)])

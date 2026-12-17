@@ -5,6 +5,7 @@
 		"speed": 7.0,
 		"sprint_multiplier": 1.4,
 		"jump_velocity": 7.5,
+		"crouch_speed": 0.5, "slide_boost": 1.35, "slide_time": 0.8, "slide_cooldown": 0.5,
 		"cash_bonus": 0.2,
 		"primary": { "name": "Pistol", "damage": 12, "shots_per_second": 4, "range": 80 }
 	}

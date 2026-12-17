@@ -29,6 +29,8 @@ var crew_called: int = 0
 var fire_rocks: Callable  # (from: Vector3, targets: Array, count: int)
 var damage_player: Callable  # (peer_id: int, amount: float)
 var call_crew: Callable  # (crew: Dictionary)
+var arena_centre: Vector3 = Vector3.ZERO  # it stays in its boss area (set by the city)
+var arena_radius: float = 0.0
 var _rock_t: float = 0.0
 var _model: Node3D
 var _boom: Node3D
@@ -48,6 +50,16 @@ func setup(p_stats: Dictionary) -> void:
 	body.shape = box
 	body.position = Vector3(0, 1.6, 0)
 	add_child(body)
+	# Camera blocker (layer 8) on every peer, so the view never ends up inside the digger.
+	var cam_block := StaticBody3D.new()
+	cam_block.name = "CamBlock"
+	cam_block.collision_layer = 8
+	cam_block.collision_mask = 0
+	var cb := CollisionShape3D.new()
+	cb.shape = box
+	cb.position = body.position
+	cam_block.add_child(cb)
+	add_child(cam_block)
 	_model = MODEL.instantiate()
 	add_child(_model)
 	Toon.apply(_model)
@@ -101,12 +113,14 @@ func activate(pos: Vector3, p_hp: float) -> void:
 	active = true
 	visible = true
 	_set_layers(not is_replica)
+	$CamBlock.collision_layer = 8
 
 
 func deactivate() -> void:
 	active = false
 	visible = false
 	_set_layers(false)
+	$CamBlock.collision_layer = 0
 
 
 func _set_layers(on: bool) -> void:
@@ -177,6 +191,9 @@ func step(delta: float, standing: Array) -> void:
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	rotation.y = yaw
 	move_and_slide()
+	var off := Vector3(global_position.x - arena_centre.x, 0, global_position.z - arena_centre.z)
+	if arena_radius > 0.0 and off.length() > arena_radius:
+		global_position -= off.normalized() * (off.length() - arena_radius)
 
 
 func _set_state(s: State) -> void:

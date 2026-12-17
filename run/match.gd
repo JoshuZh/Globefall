@@ -58,6 +58,9 @@ func _ready() -> void:
 	session.city = city
 	session.economy = economy
 	session.setup(players, enemies, projectiles, run_seed)
+	var spawn_fx: Node3D = preload("res://run/spawn_fx.gd").new()
+	spawn_fx.session = session
+	add_child(spawn_fx)
 	city.allies.setup(city.data.get("ally", {}), players, enemies, economy, session)
 	city.boss.is_replica = not multiplayer.is_server()
 	economy.setup(players, enemies, session, run_seed, stats)
@@ -241,6 +244,9 @@ func _spawn(id: int, index: int) -> Node:
 func _show_shot(from: Vector3, to: Vector3) -> void:
 	shot_fired.emit(from, to)
 	Tracer.spawn(self, from, to)
+	for p: Node3D in players.get_children():
+		if p.global_position.distance_to(from) < 2.5:
+			p.get_node("Model/Anim").kick()  # recoil
 
 
 func _connected_ready_peers() -> Array[int]:
