@@ -5,7 +5,7 @@ const STAGE_COLORS: Array[Color] = [Color(0.95, 0.85, 0.55), Color(0.95, 0.6, 0.
 const TOAST_TIME: float = 1.5
 
 var _info: Label
-var _crosshair: Label
+var _crosshair: Control  # ui/crosshair.gd
 var _wave: Label
 var _banner: Label
 var _doom_bar: ProgressBar
@@ -19,7 +19,9 @@ var _news: Label  # plane news ticker, one line at a time (M6B layout fix)
 
 
 func _ready() -> void:
-	_crosshair = _label("+", 28, Control.PRESET_CENTER)
+	_crosshair = preload("res://ui/crosshair.gd").new()
+	_crosshair.name = "Crosshair"
+	add_child(_crosshair)
 	_wave = _label("", 22, Control.PRESET_TOP_WIDE)
 	_wave.offset_top = 10
 	_banner = _label("", 28, Control.PRESET_HCENTER_WIDE)
@@ -109,7 +111,7 @@ func _process(delta: float) -> void:
 	if me != null:
 		me_text = "HP %d / %d   Level %d   XP %d / %d   Cash $%d%s" % [ceili(minf(me.hp, me.max_hp)), ceili(me.max_hp), me.level, int(me.xp), int(me.xp_next), me.cash, ("   OUTRAGE -15% damage" if me.outrage > 0.0 else "") + ("   GUN JAMMED (heatwave)" if me.jam > 0.0 else ("   Heat %d%%" % int(me.heat) if me.heat > 1.0 else ""))]
 	me_text += _kit_line(me)
-	_info.text = "%s  |  players %d  |  %s\n%s\nWASD move  Mouse aim  LMB fire  Space jump  Shift sprint  C crouch (sprint+C slide)  E revive / shop  Q item  RMB secondary  F special  V dodge  G ready\nF3 pixels  F4/F5 pixel size  Esc free mouse%s" % [
+	_info.text = "%s  |  players %d  |  %s\n%s\nWASD move  Mouse aim  LMB fire  Space jump  Shift sprint (tap: stays on)  C crouch (sprint+C slide)  E revive / shop  Q item  RMB secondary  F special  V dodge  G ready\nF3 pixels  F4/F5 pixel size  Esc free mouse%s" % [
 		"HOST" if mp.is_server() else "CLIENT", players.get_child_count(), me_text, _status_line(me, s),
 		("  F8 +Doom  F9 clear wave (host, debug)" if mp.is_server() and OS.is_debug_build() else "") + ("  F6 invite (Steam)" if Net.steam.lobby_id != 0 else "")]
 	var on_plane: bool = s.phase in ["globe", "flight"]

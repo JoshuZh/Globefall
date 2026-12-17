@@ -76,6 +76,12 @@ func step(p: Node3D, input: PlayerInput, delta: float) -> bool:
 	p.velocity = Vector3(s["dir"].x * spd, p.velocity.y - 20.0 * delta, s["dir"].z * spd)
 	p.yaw = input.yaw
 	p.move_and_slide()
+	if float(s["dodge_t"]) <= 0.0:
+		var keep: float = p.speed * p.sprint_multiplier * 1.15  # leave the dodge with some momentum, not all of it
+		var flat := Vector3(p.velocity.x, 0.0, p.velocity.z)
+		if flat.length() > keep:
+			flat = flat.normalized() * keep
+			p.velocity = Vector3(flat.x, p.velocity.y, flat.z)
 	if float(s["dodge_t"]) <= 0.0 and float(p.items.get("slide_shock", 0.0)) > 0.0:
 		blast(p.global_position, 3.5, float(p.items["slide_shock"]), p.peer_id)  # Gavel souvenir
 	return true

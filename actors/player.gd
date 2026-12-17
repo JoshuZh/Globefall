@@ -3,7 +3,6 @@ extends CharacterBody3D
 ## dead state and level; clients are replicas fed by snapshots.
 ## Model: assets/models/courier.glb.
 
-const GRAVITY: float = 20.0
 const SMOOTHING: float = 15.0
 const COURIER_MODEL := preload("res://assets/models/courier.glb")
 const BLADE_MODEL := preload("res://assets/models/blade.glb")
@@ -56,6 +55,10 @@ var iframes: float = 0.0  # seconds of dodge invulnerability left (host)
 var _stats: Dictionary = {}
 var _shape: CollisionShape3D
 var _jumps_left: int = 0
+var air_t: float = 0.0  # seconds since last on the floor (coyote time)
+var jump_buf: float = 0.0  # seconds left on a buffered jump press
+var jump_cut: bool = false  # released jump early: the rise was cut once
+var land_t: float = 0.0  # 0..1 how hard the last landing was (host)
 var _jump_held: bool = false
 var _target_pos: Vector3 = Vector3.ZERO
 var _has_target: bool = false
@@ -116,7 +119,9 @@ func _recalc_max_hp() -> void:
 	max_hp = new_max
 
 
-## Host only: advance one physics tick.
+## Host only: advance one physics tick. Momentum movement (see
+## actors/player_moves.gd): you accelerate and keep speed in the air, so
+## sprint, slide and dodge speed carry through jumps.
 func simulate(input: PlayerInput, delta: float) -> void:
 	pitch = input.pitch
 	var can_act: bool = is_standing()
@@ -124,22 +129,19 @@ func simulate(input: PlayerInput, delta: float) -> void:
 		yaw = input.yaw
 	rotation.y = yaw
 	var dir: Vector3 = Basis(Vector3.UP, yaw) * Vector3(input.move.x, 0.0, -input.move.y) if can_act else Vector3.ZERO
-	var flat: Vector3 = Moves.step(self, input, dir, delta, _stats) if can_act else Vector3.ZERO
+	var wish: Vector3 = Moves.step(self, input, dir, delta, _stats) if can_act else Vector3.ZERO
+	var flat: Vector3 = Moves.accelerate(self, Vector3(velocity.x, 0.0, velocity.z), wish, delta)
 	velocity.x = flat.x
 	velocity.z = flat.z
 	aiming = since_shot < 0.6
 	var pressed: bool = input.jump and not _jump_held
 	_jump_held = input.jump
-	if is_on_floor():
-		_jumps_left = int(items.get("extra_jumps", 0.0))
-		if input.jump and can_act:
-			velocity.y = jump_velocity
-	else:
-		velocity.y -= GRAVITY * delta
-		if pressed and can_act and _jumps_left > 0:
-			_jumps_left -= 1
-			velocity.y = jump_velocity
+	Moves.vertical(self, input, pressed and can_act, can_act, delta)
+	var was_air: bool = not is_on_floor()
+	var fall: float = velocity.y
 	move_and_slide()
+	if was_air and is_on_floor():
+		land_t = clampf(-fall / 14.0, 0.0, 1.0)  # camera dip and squash (clients read it from y speed)
 	outrage = maxf(0.0, outrage - delta)
 	if can_act and hp < max_hp:
 		hp = minf(max_hp, hp + float(items.get("regen", 0.0)) * delta)

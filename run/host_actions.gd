@@ -5,6 +5,7 @@ extends RefCounted
 const HitRules := preload("res://combat/hit_rules.gd")
 const Aim := preload("res://combat/aim.gd")
 const SHOT_MASK: int = 1 | 4
+const ASSIST_RADIUS: float = 0.35  # metres of forgiveness around an enemy body
 
 
 ## Host debug (F9): kill every enemy, and the boss.
@@ -38,17 +39,24 @@ static func on_phase(phase: String, m: Node) -> void:
 
 
 ## A pistol shot: aim through the crosshair, fire from the gun barrel.
+## The aim ray starts from the same camera the shooter sees through (wall
+## pull included) and from level with the player, so nothing behind you
+## catches it; a near miss on an enemy snaps to it (ASSIST_RADIUS).
 static func fire(m: Node, p: Node3D, pistol: RefCounted, rng: SeededRng) -> Array:
 	var space: PhysicsDirectSpaceState3D = m.get_world_3d().direct_space_state
 	var exclude: Array[RID] = [p.get_rid()]
 	# Ray 1: from the shooter's camera through the crosshair.
-	var cam: Transform3D = Aim.camera_transform(p.global_position, p.yaw, p.pitch)
-	var far: Vector3 = cam.origin - cam.basis.z * pistol.weapon_range
-	var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(cam.origin, far, SHOT_MASK, exclude))
+	var cam: Transform3D = Aim.shot_camera(space, p, p.yaw, p.pitch)
+	var fwd: Vector3 = -cam.basis.z
+	var start: Vector3 = cam.origin + fwd * maxf(0.0, (p.global_position + Aim.EYE - cam.origin).dot(fwd))
+	var far: Vector3 = cam.origin + fwd * pistol.weapon_range
+	var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(start, far, SHOT_MASK, exclude))
 	var aim_point: Vector3 = hit["position"] if not hit.is_empty() else far
+	if hit.is_empty() or hit["collider"].get_parent() != m.enemies:
+		aim_point = _assist(m, space, start, fwd, aim_point)
 	# Ray 2: from the barrel to that point, so cover blocks shots.
 	var muzzle: Vector3 = p.muzzle_point(aim_point)
-	var past: Vector3 = aim_point + (aim_point - muzzle).normalized() * 0.1
+	var past: Vector3 = aim_point + (aim_point - muzzle).normalized() * 0.6
 	var hit2: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(muzzle, past, SHOT_MASK, exclude))
 	var end: Vector3 = hit2["position"] if not hit2.is_empty() else aim_point
 	var segments: Array = [[muzzle, end]]
@@ -56,6 +64,29 @@ static func fire(m: Node, p: Node3D, pistol: RefCounted, rng: SeededRng) -> Arra
 		segments.append_array(HitRules.resolve(m, p, hit2["collider"], pistol.damage * p.damage_mult(), rng))
 	m.enemies.noise(p.global_position, p)
 	return segments
+
+
+## Bullet magnetism: the nearest enemy whose body passes within
+## ASSIST_RADIUS of the aim ray, in front of what the ray hit and in sight.
+static func _assist(m: Node, space: PhysicsDirectSpaceState3D, start: Vector3, fwd: Vector3, aim_point: Vector3) -> Vector3:
+	var limit: float = start.distance_to(aim_point)
+	var best: Vector3 = aim_point
+	var best_t: float = limit
+	for e: Node3D in m.enemies.live_enemies():
+		var lo: Vector3 = e.global_position + Vector3(0, 0.4, 0)
+		var hi: Vector3 = e.global_position + Vector3(0, e.body_height() - 0.3, 0)
+		var t: float = (lo.lerp(hi, 0.5) - start).dot(fwd)
+		if t <= 0.5 or t >= best_t:
+			continue
+		var on_ray: Vector3 = start + fwd * t
+		var core: Vector3 = Geometry3D.get_closest_point_to_segment(on_ray, lo, hi)
+		if core.distance_to(on_ray) > e.body_radius() + ASSIST_RADIUS:
+			continue
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(start, core, 1)).is_empty():
+			continue
+		best = core
+		best_t = t
+	return best
 
 
 ## A melee swing (M8 fists, baton): every enemy in a cone in front, within

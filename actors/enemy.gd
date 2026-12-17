@@ -55,6 +55,10 @@ var rng := RandomNumberGenerator.new()
 var cover_t: float = 0.0  # shooters: seconds left hiding (actors/enemy_brain.gd)
 var cover_at: Vector3 = Vector3.INF
 var _mark: Label3D
+var _capsule: CapsuleShape3D
+var _shape_node: CollisionShape3D
+var _base_radius: float = 0.45
+var _base_height: float = 1.8
 
 
 func setup(p_type: String, p_stats: Dictionary) -> void:
@@ -66,6 +70,10 @@ func setup(p_type: String, p_stats: Dictionary) -> void:
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = float(stats.get("radius", 0.45))
 	capsule.height = {"brute": 2.3, "shooter": 2.0}.get(type, 1.8)
+	_capsule = capsule
+	_shape_node = shape
+	_base_radius = capsule.radius
+	_base_height = capsule.height
 	shape.shape = capsule
 	shape.position.y = capsule.height * 0.5
 	add_child(shape)
@@ -120,6 +128,9 @@ func activate(p_id: int, pos: Vector3, p_hp: float, p_elite: String, elite_scale
 	_target_pos = pos
 	_scale = elite_scale
 	_model.scale = Vector3.ONE * _scale
+	_capsule.radius = _base_radius * _scale  # elites are bigger: so is what you can hit
+	_capsule.height = _base_height * _scale
+	_shape_node.position.y = _capsule.height * 0.5
 	_strafe = 1.0 if id % 2 == 0 else -1.0
 	collision_layer = 0 if is_replica else 4
 	burn_t = 0.0
@@ -136,6 +147,14 @@ func deactivate() -> void:
 	target = null
 	_telegraph.visible = false
 	set_physics_process(false)
+
+
+func body_radius() -> float:
+	return _capsule.radius
+
+
+func body_height() -> float:
+	return _capsule.height
 
 
 func take_damage(amount: float) -> bool:
