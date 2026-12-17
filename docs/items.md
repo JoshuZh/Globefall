@@ -25,6 +25,8 @@ Cursed items (8% of crates offer one, player may refuse): Glass Crown (+80% dama
 - Pity: a Classified or better at least every 8 crates.
 - Sources: shops, each ruler (one free), civilian rescues.
 
+**Movement items and powers (M8).** Grapple hook and booster dash, as Q items or class powers. Double jump is already an item effect (extra_jumps, M4).
+
 ## 6A. Stamps, Emergency Orders and World Laws
 
 **Passport Stamps (before a run):** equip up to 5, unlocked by achievements. Universal (hull +50, shops 10% cheaper), class (Ranger rifle pierces), and Holographic, which bend rules (hold only 6 item types, but stacks are 50% stronger).

@@ -31,3 +31,8 @@ Locked values (change only with a new contact sheet):
 - Pixel filter: default 3x, player-adjustable 2x-5x or off (F3 / F4 / F5 or the menu), saved in user://settings.cfg. 24 colour levels with 0.4 ordered dither when on.
 - Sky gradient #2e2a55 / #8a5c86 / #e9a27c.
 - Shared 32-colour palette in art_src/palette.py; every model passes the Blender checks (tools/build_art.bat).
+
+### Animation polish (M5A, asked by Josh, 17 Dec 2026)
+- Walk and run blend by speed; a sprint lean; a crouch and slide pose.
+- Gun recoil and a muzzle flash. Tracers start at the gun barrel (a "Muzzle" marker in each model), not the head. Aiming still uses the camera ray.
+- All of it is still procedural rig animation (RigAnim), so no new model work beyond the muzzle marker.

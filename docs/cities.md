@@ -58,3 +58,5 @@ Optional, one per city, with a driver and passengers who can shoot. Breaks under
 | London | Black cab with smoke |
 | Cairo | Sand buggy |
 | Rio | Hang glider |
+
+**City map layout (M5A).** Each city is a wide, open stage with 3+ height layers (ground, ramps, rooftops, cliffs or overpasses) and a few landmarks to navigate by. It has one safe zone (player spawn, Quartermaster, Roo Keeper or other local NPC) where enemies never spawn. It also has patrol routes and spawn points spread across the map. The boss arena is a marked area of the same map, so the final wave moves there.

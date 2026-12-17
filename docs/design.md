@@ -11,6 +11,8 @@ World map → land → Wave 1 (small) → shop → Wave 2 (small + ranged) → s
 - Each wave has a fixed enemy budget, so dawdling earns no extra loot.
 - Enemies: Grunt, Shooter, Brute, Flyer, Bomber, Shieldbearer, plus one local type per city. Elites gain a modifier.
 - Cap 60 live enemies, pooled. Every attack is telegraphed.
+- Enemies are not mindless (M5A). A spawn director drops groups 25-60 m from players, never in the safe zone. Enemies patrol or idle until they spot a player (sight about 30 m, gunfire nearby, or an alerted ally), then chase or flank by type, and give up after losing you for about 8 s. Shooters hold range and use cover; Brutes charge.
+- Maps are wide, with several height layers, so fights spread out and players can see threats coming. Each map has a safe zone with the spawn, Quartermaster and other NPCs.
 
 ## 3A. What makes it different (protect these first)
 
