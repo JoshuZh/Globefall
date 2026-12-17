@@ -94,5 +94,26 @@ func _build_menu() -> void:
 	join.text = "Join game"
 	join.pressed.connect(_on_join)
 	_menu.add_child(join)
+	_menu.add_child(_pixel_picker())
 	_status = Label.new()
 	_menu.add_child(_status)
+
+
+func _pixel_picker() -> Control:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = "Pixel filter"
+	row.add_child(label)
+	var pick := OptionButton.new()
+	pick.add_item("Off", 0)
+	for s: int in range(Visual.MIN_STRENGTH, Visual.MAX_STRENGTH + 1):
+		pick.add_item("%dx" % s, s)
+	pick.select(pick.get_item_index(Visual.pixel_strength if Visual.pixel_filter else 0))
+	pick.item_selected.connect(func(i: int) -> void:
+		var id: int = pick.get_item_id(i)
+		if id == 0:
+			Visual.set_pixel_filter(false)
+		else:
+			Visual.set_pixel_strength(id))
+	row.add_child(pick)
+	return row

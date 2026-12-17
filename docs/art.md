@@ -21,3 +21,13 @@ Style target: `reference/courier.html` and `reference/lineup.html` (open in a br
 - Player models under 1,000 triangles, excluding outlines.
 - No visibly floating parts. Slight clipping is fine; only joints may overlap heavily.
 - One oversized piece of gear per class. Muted colours plus one accent.
+
+### M2 approved (Josh, 17 Dec 2026)
+
+Approved: Courier and Grunt silhouettes, outline weight, overall look. Buildings as built (side and back walls may get more detail later).
+Locked values (change only with a new contact sheet):
+- Toon bands 0.37 / 0.69 / 1.0, soft edge 0.04. Warm sun (1, 0.79, 0.6) plus teal rim (0.33, 0.88, 0.82) at 0.45. Linear tonemap.
+- Outlines: depth + normal edges, one big pixel wide (2 px with the filter off), ink #14101f.
+- Pixel filter: default 3x, player-adjustable 2x-5x or off (F3 / F4 / F5 or the menu), saved in user://settings.cfg. 24 colour levels with 0.4 ordered dither when on.
+- Sky gradient #2e2a55 / #8a5c86 / #e9a27c.
+- Shared 32-colour palette in art_src/palette.py; every model passes the Blender checks (tools/build_art.bat).
