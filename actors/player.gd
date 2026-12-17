@@ -10,6 +10,7 @@ const BLADE_MODEL := preload("res://assets/models/blade.glb")
 const Toon := preload("res://core/toon.gd")
 const RigAnim := preload("res://actors/rig_anim.gd")
 const Progression := preload("res://run/progression.gd")
+const Aim := preload("res://combat/aim.gd")
 const COLORS: Array[Color] = [Color(0.95, 0.55, 0.15), Color(0.2, 0.6, 0.95), Color(0.4, 0.85, 0.35), Color(0.85, 0.35, 0.8)]
 
 var peer_id: int = 1

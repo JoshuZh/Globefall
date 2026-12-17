@@ -70,9 +70,9 @@ func _ready() -> void:
 		enemies.fire_projectile = projectiles.fire
 		projectiles.hurt = hurt
 		city.boss.damage_player = damage_player
-		city.boss.fire_rocks = Callable(HostActions, "fire_rocks").bind(self)
+		city.boss.fire_rocks = func(f: Vector3, t: Array, c: int) -> void: HostActions.fire_rocks(f, t, c, self)
 		city.boss.call_crew = session.add_crew
-		session.phase_changed.connect(Callable(HostActions, "on_phase").bind(self))
+		session.phase_changed.connect(func(ph: String) -> void: HostActions.on_phase(ph, self))
 		enemies.enemy_killed.connect(session.on_enemy_killed)
 		enemies.enemy_killed.connect(economy.on_enemy_killed)
 		session.phase_changed.connect(economy.on_phase)

@@ -3,6 +3,7 @@ extends RefCounted
 ## boss's rocks, the liberation pose and the F9 debug clear. `m` is the Match.
 
 const HitRules := preload("res://combat/hit_rules.gd")
+const Aim := preload("res://combat/aim.gd")
 const SHOT_MASK: int = 1 | 4
 
 
