@@ -20,6 +20,8 @@ var _since_shot: float = 99.0
 var _white: StandardMaterial3D
 var _edge: ColorRect
 var _hurt: float = 0.0
+var _my_y: float = 0.0
+var _my_vy: float = 0.0
 
 
 func setup(p_match: Node) -> void:
@@ -140,6 +142,13 @@ func _me(delta: float) -> void:
 		m.camera.add_trauma(0.2 + lost)
 		sfx.play("hurt")
 	_my_hp = me.hp
+	var vy: float = (me.global_position.y - _my_y) / maxf(delta, 0.001)
+	_my_y = me.global_position.y
+	if _my_vy < -6.0 and vy > -1.0:
+		sfx.play("land")
+	elif _my_vy < 1.0 and vy > 4.0:
+		sfx.play("jump")
+	_my_vy = vy
 	var ult: float = float(m.kit.st(me.peer_id).get("ult", 0.0))
 	if ult > _my_ult + 1.0:
 		sfx.play("ult")
