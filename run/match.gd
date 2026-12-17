@@ -119,6 +119,7 @@ func change_city(id: String) -> void:
 	Toon.apply(city.set_scene)
 	Toon.apply(city.boss)
 	city.allies.setup(city.data.get("ally", {}), players, enemies, economy, session)
+	city.allies.on_stomp = func(at: Vector3, r: float) -> void: kit.blasts.append([at, r, 0.4])
 	$Quartermaster.global_position = city.set_scene.get_node("ShopSpot").global_position
 	economy.shop_pos = $Quartermaster.global_position
 	for p: Node3D in players.get_children():

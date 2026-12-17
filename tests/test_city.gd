@@ -189,4 +189,7 @@ func test_client_hires_a_roo_that_boxes() -> void:
 		check_eq(me.cash, 10, "second roo bought")
 		var e: Node = host.enemies.spawn("brute", "", me.global_position + Vector3(4, 0.1, 0), 500.0)
 		check(await s._wait(func() -> bool: return e.hp < 500.0), "roo never punched")
+		host.enemies.hit(e, 9999.0, 0)
+		var far: Node = host.enemies.spawn("brute", "", me.global_position + Vector3(16, 0.1, 0), 500.0)
+		check(await s._wait(func() -> bool: return far.hp < 470.0, 60 * 6), "roo never hunted a far enemy (hp %.0f)" % far.hp)
 	await _finish()

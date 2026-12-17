@@ -10,6 +10,8 @@ const RigAnim := preload("res://actors/rig_anim.gd")
 const Modifiers := preload("res://run/modifiers.gd")
 const KEEPER_RANGE: float = 3.5
 const SMOOTH: float = 12.0
+const LEASH: float = 40.0
+const LEAP_TIME: float = 0.4
 
 var stats: Dictionary = {}
 var keeper_pos: Vector3 = Vector3.ZERO
@@ -19,6 +21,7 @@ var economy: Node
 var session: Node
 var _roos: Dictionary = {}  # owner peer -> {node, punch_t, target}
 var leak: bool = false  # a tip was bought this city (team-wide)
+var on_stomp: Callable  # (at, radius): show the landing to everyone
 
 
 func setup(p_stats: Dictionary, p_players: Node3D, p_enemies: Node3D, p_economy: Node, p_session: Node) -> void:
@@ -81,7 +84,9 @@ func request_roo() -> void:
 	economy._notify(peer, "Hired: %s!" % stats.get("name", "an ally"))
 
 
-## Host tick: follow the owner, box the nearest enemy in reach.
+## Host tick: follow the owner, hunt enemies around them (sticking to one
+## target), leap in with a stomp that hits everything nearby, then box.
+## Damage grows with the owner's level. Too far behind: blink back.
 func step(delta: float) -> void:
 	for peer: int in _roos.keys():
 		var r: Dictionary = _roos[peer]
@@ -91,21 +96,72 @@ func step(delta: float) -> void:
 			remove(peer)
 			continue
 		r["punch_t"] = maxf(0.0, r["punch_t"] - delta)
-		var target: Node3D = _nearest_enemy(owner.global_position, float(stats.get("reach", 7.0)))
+		r["leap_t"] = maxf(0.0, float(r.get("leap_t", 0.0)) - delta)
+		var power: float = (1.0 + 0.12 * (owner.level - 1)) * Modifiers.get_fx("ally_damage_mult")
+		if roo.position.distance_to(owner.global_position) > LEASH:
+			roo.position = owner.global_position + Vector3(1.5, 0, 1.0)  # blink back to its owner
+			r.erase("leap")
+		if r.has("leap"):
+			_leap(r, roo, delta, power, peer)
+			continue
+		var target: Node3D = _pick(r, owner, roo)
 		var goal: Vector3 = owner.global_position + Basis(Vector3.UP, owner.yaw) * Vector3(1.6, 0, 1.4)
 		if target != null:
 			goal = target.global_position
 		var to: Vector3 = goal - roo.position
 		to.y = 0.0
 		var stop: float = 1.4 if target != null else 0.4
-		if to.length() > stop:
-			roo.position += to.normalized() * minf(float(stats.get("speed", 8.0)) * delta, to.length() - stop)
+		var leap_every: float = float(stats.get("leap_every", 0.0))
+		if target != null and leap_every > 0.0 and r["leap_t"] <= 0.0 and to.length() > 3.0 and to.length() < 11.0:
+			r["leap_t"] = leap_every
+			r["leap"] = [Vector3(roo.position.x, 0.0, roo.position.z), Vector3(goal.x, 0.0, goal.z) - to.normalized() * 0.8, 0.0]
+			roo.rotation.y = atan2(-to.x, -to.z)
+		elif to.length() > stop:
+			var spd: float = float(stats.get("speed", 8.0)) * (1.0 if target == null and to.length() < 6.0 else 1.5)
+			roo.position += to.normalized() * minf(spd * delta, to.length() - stop)
 			roo.rotation.y = atan2(-to.x, -to.z)
 		elif target != null and r["punch_t"] <= 0.0:
 			r["punch_t"] = float(stats.get("punch_every", 0.8))
-			enemies.hit(target, float(stats.get("punch_damage", 14)) * Modifiers.get_fx("ally_damage_mult"), peer)
+			enemies.hit(target, float(stats.get("punch_damage", 14)) * power, peer)
 		var hover: float = float(stats.get("hover", 0.0))
 		roo.position.y = hover + (sin(Time.get_ticks_msec() / 300.0) * 0.15 if hover > 0.0 else (absf(sin(Time.get_ticks_msec() / 160.0)) * 0.35 if to.length() > stop else 0.0))
+
+
+## Keep the current target while it lives and stays near the owner; else
+## the enemy nearest the roo within `hunt` of the owner.
+func _pick(r: Dictionary, owner: Node3D, roo: Node3D) -> Node3D:
+	var hunt: float = float(stats.get("hunt", stats.get("reach", 7.0)))
+	var t: Variant = r.get("target")
+	if t != null and is_instance_valid(t) and t.active and t.global_position.distance_to(owner.global_position) < hunt + 4.0:
+		return t
+	var best: Node3D = null
+	var best_d: float = INF
+	for e: Node3D in enemies.live_enemies():
+		if e.global_position.distance_to(owner.global_position) > hunt:
+			continue
+		var d: float = e.global_position.distance_to(roo.position)
+		if d < best_d:
+			best_d = d
+			best = e
+	r["target"] = best
+	return best
+
+
+func _leap(r: Dictionary, roo: Node3D, delta: float, power: float, peer: int) -> void:
+	var l: Array = r["leap"]
+	l[2] += delta / LEAP_TIME
+	var k: float = minf(1.0, l[2])
+	var flat: Vector3 = (l[0] as Vector3).lerp(l[1], k)
+	roo.position = Vector3(flat.x, float(stats.get("hover", 0.0)) + sin(k * PI) * 2.2, flat.z)
+	if k < 1.0:
+		return
+	r.erase("leap")
+	var radius: float = float(stats.get("stomp_radius", 3.0))
+	for e: Node3D in enemies.live_enemies():
+		if e.global_position.distance_to(roo.position) <= radius + 0.4:
+			enemies.hit(e, float(stats.get("stomp_damage", 25)) * power, peer)
+	if on_stomp.is_valid():
+		on_stomp.call(roo.position, radius)
 
 
 ## Peer ids are large, so this is a plain Array (floats would round them).
@@ -160,14 +216,3 @@ func _spawn(peer: int, pos: Vector3) -> void:
 		roo.add_child(anim)
 	roo.position = pos
 	_roos[peer] = {"node": roo, "punch_t": 0.0}
-
-
-func _nearest_enemy(at: Vector3, reach: float) -> Node3D:
-	var best: Node3D = null
-	var best_d: float = reach
-	for e: Node3D in enemies.live_enemies():
-		var d: float = e.global_position.distance_to(at)
-		if d < best_d:
-			best_d = d
-			best = e
-	return best
