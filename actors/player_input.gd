@@ -1,0 +1,39 @@
+class_name PlayerInput
+extends RefCounted
+## One tick of a player's intent. Clients send this to the host, which
+## validates it on arrival (clients are not trusted).
+
+const MAX_PITCH: float = 1.4
+
+var move: Vector2 = Vector2.ZERO  # x = right, y = forward, relative to yaw
+var yaw: float = 0.0
+var pitch: float = 0.0
+var jump: bool = false
+var sprint: bool = false
+var fire: bool = false
+
+
+func to_array() -> Array:
+	var flags: int = int(jump) | (int(sprint) << 1) | (int(fire) << 2)
+	return [move.x, move.y, yaw, pitch, flags]
+
+
+static func from_array(data: Variant) -> PlayerInput:
+	var input := PlayerInput.new()
+	if not data is Array or (data as Array).size() != 5:
+		return input
+	var a: Array = data
+	for i: int in 4:
+		if not (a[i] is float or a[i] is int):
+			return input
+	if not a[4] is int:
+		return input
+	var mv := Vector2(float(a[0]), float(a[1]))
+	input.move = mv.limit_length(1.0) if mv.is_finite() else Vector2.ZERO
+	input.yaw = wrapf(float(a[2]), -PI, PI) if is_finite(float(a[2])) else 0.0
+	input.pitch = clampf(float(a[3]), -MAX_PITCH, MAX_PITCH) if is_finite(float(a[3])) else 0.0
+	var flags: int = a[4]
+	input.jump = flags & 1 != 0
+	input.sprint = flags & 2 != 0
+	input.fire = flags & 4 != 0
+	return input

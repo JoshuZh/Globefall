@@ -1,0 +1,49 @@
+extends RefCounted
+## Registers input actions in code so bindings live in one readable place.
+## Keyboard + mouse and gamepad. Rebinding arrives at M10.
+
+const DEADZONE: float = 0.2
+
+
+static func ensure_actions() -> void:
+	_add("move_left", [_key(KEY_A), _axis(JOY_AXIS_LEFT_X, -1.0)])
+	_add("move_right", [_key(KEY_D), _axis(JOY_AXIS_LEFT_X, 1.0)])
+	_add("move_forward", [_key(KEY_W), _axis(JOY_AXIS_LEFT_Y, -1.0)])
+	_add("move_back", [_key(KEY_S), _axis(JOY_AXIS_LEFT_Y, 1.0)])
+	_add("jump", [_key(KEY_SPACE), _button(JOY_BUTTON_A)])
+	_add("sprint", [_key(KEY_SHIFT), _button(JOY_BUTTON_LEFT_STICK)])
+	_add("fire", [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
+	_add("release_mouse", [_key(KEY_ESCAPE)])
+
+
+static func _add(action: StringName, events: Array[InputEvent]) -> void:
+	if InputMap.has_action(action):
+		return
+	InputMap.add_action(action, DEADZONE)
+	for e: InputEvent in events:
+		InputMap.action_add_event(action, e)
+
+
+static func _key(code: Key) -> InputEvent:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	return e
+
+
+static func _mouse(button: MouseButton) -> InputEvent:
+	var e := InputEventMouseButton.new()
+	e.button_index = button
+	return e
+
+
+static func _button(button: JoyButton) -> InputEvent:
+	var e := InputEventJoypadButton.new()
+	e.button_index = button
+	return e
+
+
+static func _axis(axis: JoyAxis, value: float) -> InputEvent:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = value
+	return e

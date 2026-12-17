@@ -3,7 +3,7 @@
 Low-poly third-person co-op roguelite for Steam. 1-4 players cross a world map, free fictional-ruler cities, beat the Doom meter. Full design is in `docs/`. `PLAN.md` was read once at setup; do not read it again.
 
 ## Current milestone
-**M0 done** (2026-12-17): Godot 4.7.2 pinned (GodotSteam 4.24 GDExtension loads). Tests: `tools/run_tests.ps1`. Next: **M1**. Update this line when a milestone finishes.
+**M1 done** (2026-12-17): Courier move/shoot, 2 players host-authoritative over ENet, in sync. Godot 4.7.2 pinned. Tests: `tools/run_tests.ps1`; play: `tools/play_local.ps1`. Next: **M2** (art test, needs human approval). Update this line when a milestone finishes.
 
 ## Stack
 - Godot 4.7.x (planned pin: 4.7.2), typed GDScript. M0 must confirm the GodotSteam GDExtension loads on this version before the pin is final. Do not move to 4.8 without checking GodotSteam.

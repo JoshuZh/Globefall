@@ -4,6 +4,7 @@ extends RefCounted
 
 var failures: Array[String] = []
 var skipped: String = ""
+var tree: SceneTree = null  # set by the runner, for tests that await frames
 
 
 func check(condition: bool, message: String) -> void:

@@ -2,11 +2,17 @@ extends SceneTree
 ## Headless test runner. Runs every `test_*` method in tests/test_*.gd.
 ## Usage: godot --headless --path . -s res://tests/run_tests.gd
 ## Prints each failure and one summary line. Exits 1 if anything failed.
+## Tests may `await` frames: each test case gets `tree` set to this SceneTree.
 
 const TEST_DIR: String = "res://tests/"
 
 
-func _init() -> void:
+func _initialize() -> void:
+	_run()
+
+
+func _run() -> void:
+	await process_frame  # root joins the tree after _initialize
 	var passed: int = 0
 	var failed: int = 0
 	var skipped: int = 0
@@ -22,7 +28,8 @@ func _init() -> void:
 			if not name.begins_with("test_"):
 				continue
 			var tc: RefCounted = script.new()
-			tc.call(name)
+			tc.set("tree", self)
+			await tc.call(name)
 			var errors: Array[String] = tc.get("failures")
 			var skip_reason: String = tc.get("skipped")
 			if not errors.is_empty():

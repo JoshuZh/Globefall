@@ -1,0 +1,98 @@
+extends Node
+## Entry point. Host / Join menu (placeholder UI). Shortcuts after `--`:
+##   --host          host straight away
+##   --join <ip>     join straight away
+##   --bot           debug: auto-move, shoot and print SYNC lines
+
+const ArenaScene := preload("res://levels/arena.tscn")
+const InputSetup := preload("res://core/input_setup.gd")
+
+var _menu: Control
+var _address: LineEdit
+var _status: Label
+var _bot: bool = false
+
+
+func _ready() -> void:
+	InputSetup.ensure_actions()
+	_build_menu()
+	Net.connected.connect(_start_match)
+	Net.connection_failed.connect(func() -> void: _status.text = "Could not connect.")
+	Net.disconnected.connect(func() -> void: _end_match("Host left the game."))
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	_bot = args.has("--bot")
+	if args.has("--host"):
+		_on_host()
+	elif args.has("--join"):
+		var i: int = args.find("--join")
+		if i + 1 < args.size():
+			_address.text = args[i + 1]
+		_on_join()
+
+
+func _on_host() -> void:
+	var err: Error = Net.host()
+	if err != OK:
+		_status.text = "Could not host (error %d). Is the port in use?" % err
+		return
+	_set_title("Host")
+	_start_match()
+
+
+func _on_join() -> void:
+	var err: Error = Net.join(_address.text.strip_edges())
+	if err != OK:
+		_status.text = "Could not start joining (error %d)." % err
+		return
+	_set_title("Client")
+	_status.text = "Connecting to %s..." % _address.text
+
+
+func _start_match() -> void:
+	if has_node("Match"):
+		return
+	var arena: Node = ArenaScene.instantiate()
+	arena.name = "Match"
+	arena.set("bot", _bot)
+	add_child(arena)
+	_menu.hide()
+
+
+func _end_match(reason: String) -> void:
+	var arena: Node = get_node_or_null("Match")
+	if arena != null:
+		arena.queue_free()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_menu.show()
+	_status.text = reason
+
+
+func _set_title(role: String) -> void:
+	DisplayServer.window_set_title("Globefall - %s" % role)
+
+
+func _build_menu() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_menu = VBoxContainer.new()
+	_menu.position = Vector2(40, 40)
+	_menu.custom_minimum_size = Vector2(320, 0)
+	layer.add_child(_menu)
+	var title := Label.new()
+	title.text = "GLOBEFALL  (M1 test build)"
+	title.add_theme_font_size_override("font_size", 28)
+	_menu.add_child(title)
+	var host := Button.new()
+	host.text = "Host game"
+	host.pressed.connect(_on_host)
+	_menu.add_child(host)
+	_address = LineEdit.new()
+	_address.text = "127.0.0.1"
+	_address.placeholder_text = "Host IP address"
+	_menu.add_child(_address)
+	var join := Button.new()
+	join.text = "Join game"
+	join.pressed.connect(_on_join)
+	_menu.add_child(join)
+	_status = Label.new()
+	_menu.add_child(_status)

@@ -1,0 +1,10 @@
+{
+	"courier": {
+		"name": "Courier",
+		"max_hp": 100,
+		"speed": 7.0,
+		"sprint_multiplier": 1.4,
+		"jump_velocity": 7.5,
+		"primary": { "name": "Pistol", "damage": 12, "shots_per_second": 4, "range": 80 }
+	}
+}
