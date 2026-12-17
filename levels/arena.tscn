@@ -39,6 +39,11 @@ fog_enabled = true
 fog_light_color = Color(0.54, 0.36, 0.52, 1)
 fog_density = 0.006
 fog_sky_affect = 0.0
+glow_enabled = true
+glow_intensity = 0.7
+glow_strength = 1.1
+glow_blend_mode = 1
+glow_hdr_threshold = 1.0
 
 [node name="Match" type="Node3D"]
 script = ExtResource("1")

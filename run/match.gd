@@ -78,6 +78,10 @@ func _ready() -> void:
 	kit.name = "Kit"
 	add_child(kit)
 	kit.setup(self)
+	var juice: Node3D = preload("res://core/juice.gd").new()
+	juice.name = "Juice"
+	add_child(juice)
+	juice.setup(self)
 	run.setup(self)
 	city.ghosts.notify = economy._notify
 	change_city(run.current_city())
