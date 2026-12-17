@@ -20,6 +20,7 @@
 [ext_resource type="Script" path="res://run/run_flow.gd" id="21"]
 [ext_resource type="Script" path="res://run/ghosts.gd" id="22"]
 [ext_resource type="Script" path="res://ui/globe_map.gd" id="23"]
+[ext_resource type="Script" path="res://ui/luggage_panel.gd" id="24"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("5")
@@ -123,3 +124,7 @@ script = ExtResource("20")
 
 [node name="Globe" type="Control" parent="HUD"]
 script = ExtResource("23")
+
+[node name="Luggage" type="PanelContainer" parent="HUD"]
+visible = false
+script = ExtResource("24")

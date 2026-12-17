@@ -31,6 +31,7 @@ var offers: Array = []  # local player's shop offers: item ids ("" = sold)
 var _state: Dictionary = {}  # host: peer -> {since_good, offers, cursed, red_used, rng}
 var _taken: Dictionary = {}  # One-of-Ones found this run
 var _seed: int = 1
+var luggage: Node  # full-bag choice, carousel, lockers, souvenirs (run/luggage.gd)
 
 
 func setup(p_players: Node3D, p_enemies: Node3D, p_session: Node, run_seed: int, stats: Dictionary) -> void:
@@ -41,6 +42,11 @@ func setup(p_players: Node3D, p_enemies: Node3D, p_session: Node, run_seed: int,
 	items_data = GameData.load_json("items.json")
 	loot = Loot.new(items_data)
 	_seed = run_seed
+	if luggage == null:
+		luggage = preload("res://run/luggage.gd").new()
+		luggage.name = "Luggage"
+		add_child(luggage)
+		luggage.setup(self)
 
 
 func item(id: String) -> Dictionary:
@@ -50,6 +56,7 @@ func item(id: String) -> Dictionary:
 func inventory(peer: int) -> RefCounted:
 	if not inventories.has(peer):
 		inventories[peer] = Inventory.new(int(items_data.get("luggage_slots", 8)))
+	inventories[peer].slots = int(items_data.get("luggage_slots", 8)) + int(Modifiers.get_fx("item_slots_add"))  # Light Packer
 	return inventories[peer]
 
 
@@ -66,6 +73,7 @@ func near_shop(p: Node3D) -> bool:
 
 func reset_run() -> void:
 	_taken.clear()
+	luggage.reset()
 	_state.clear()
 	for p: Node in players.get_children():
 		inventory(p.peer_id).counts.clear()
@@ -104,7 +112,7 @@ func on_phase(phase: String) -> void:
 		_send_offers(p.peer_id)
 
 
-## Host: give one item (shop, crate, reward). Full luggage sells it instead.
+## Host: give one item (shop, crate, reward). Full luggage asks first (run/luggage.gd).
 func grant(peer: int, id: String, announce: bool = true) -> void:
 	var p: Node = players.get_node_or_null(str(peer))
 	if p == null or id == "":
@@ -112,9 +120,7 @@ func grant(peer: int, id: String, announce: bool = true) -> void:
 	if item(id).get("unique", false):
 		_taken[id] = true
 	if inventory(peer).add(id) == Inventory.Add.FULL:
-		var refund: int = int(loot.price(id) * float(items_data.get("sell_fraction", 0.5)))
-		p.cash += refund
-		_notify(peer, "Luggage full (8 types): sold %s for $%d" % [item(id)["name"], refund])
+		luggage.on_full(peer, id)  # swap one out or sell it (run/luggage.gd)
 	elif announce:
 		_notify(peer, "Got %s" % item(id)["name"])
 	session.doom.add(float(item(id).get("effects", {}).get("doom_now", 0.0)))
@@ -128,6 +134,7 @@ func give_crate(peer: int) -> void:
 
 
 func step(delta: float, time: float) -> void:
+	luggage.step(delta)
 	for p: Node3D in players.get_children():
 		var blades: int = int(p.items.get("orbit", 0.0))
 		if blades <= 0 or not p.is_standing():
@@ -166,7 +173,11 @@ func _host_state(peer: int) -> Dictionary:
 
 
 func _apply(p: Node) -> void:
-	p.apply_items(inventory(p.peer_id).totals(items_data.get("items", {})))
+	var t: Dictionary = inventory(p.peer_id).totals(items_data.get("items", {}), Modifiers.get_fx("stack_mult"))
+	var sv: Dictionary = luggage.souvenir_effects() if luggage != null else {}
+	for k: String in sv:
+		t[k] = float(t.get(k, 0.0)) + float(sv[k])  # souvenirs take no slot
+	p.apply_items(t)
 
 
 func _open_crate(peer: int) -> void:

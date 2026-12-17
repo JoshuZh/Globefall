@@ -27,13 +27,17 @@
 		{ "name": "RailSE", "pos": [7, 0, 17], "size": [0.3, 1.0, 22], "color": "concrete" },
 		{ "name": "MapTable", "pos": [-13, 0, 0], "size": [3, 1.0, 2], "color": "table" },
 		{ "name": "RepairCash", "pos": [12, 0, -4.5], "size": [1.2, 1.4, 1.2], "color": "repair" },
-		{ "name": "RepairFree", "pos": [12, 0, 4.5], "size": [1.2, 1.4, 1.2], "color": "repair" }
+		{ "name": "RepairFree", "pos": [12, 0, 4.5], "size": [1.2, 1.4, 1.2], "color": "repair" },
+		{ "name": "Carousel", "pos": [5, 0, -4.8], "size": [3, 0.6, 1.2], "color": "concrete" },
+		{ "name": "Locker", "pos": [-5, 0, -5.3], "size": [2, 2.2, 0.6], "color": "table" }
 	],
 	"spots": {
 		"spawn": [-4, 0, 0],
 		"map_table": [-10.6, 0, 0],
 		"repair_cash": [12, 0, -3.3],
 		"repair_free": [12, 0, 3.3],
+		"carousel": [5, 0, -3.3],
+		"locker": [-5, 0, -4.0],
 		"fires": [[0, 0, -16], [0, 0, 16], [16, 0, 0]],
 		"cargo": [[-17, 0, -4], [-17, 0, 4], [17, 0, -4], [17, 0, 4]],
 		"pirates": [[-4, 0, -26], [4, 0, -26], [-4, 0, 26], [4, 0, 26]]
@@ -42,6 +46,8 @@
 		{ "text": "MAP TABLE\nvote 1-3", "pos": [-13, 2.4, 0] },
 		{ "text": "REPAIR ($)\nhold E: 1 cash per point", "pos": [12, 2.6, -4.5] },
 		{ "text": "REPAIR (free)\nhold E: +Doom", "pos": [12, 2.6, 4.5] },
+		{ "text": "LUGGAGE CAROUSEL\nL: trade items", "pos": [5, 2.2, -4.8] },
+		{ "text": "LOCKER (3 spares)\nL: store items", "pos": [-5, 2.9, -5.3] },
 		{ "text": "WING", "pos": [0, 3, -24] },
 		{ "text": "WING", "pos": [0, 3, 24] }
 	]

@@ -189,6 +189,7 @@ func on_wave_cleared(wave: Dictionary, economy: Node, player_nodes: Array) -> bo
 		for i: int in get_parent().run.rules.ruler_crates():  # 1, +1 for a beaten alliance, -1 after Evacuation
 			for p: Node in player_nodes:
 				economy.give_crate(p.peer_id)
+		economy.luggage.add_souvenir(id, grade)  # M6E: one each, no luggage slot
 		allies.clear()
 		economy.new_city()
 		liberated.emit(grade)

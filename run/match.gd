@@ -180,6 +180,9 @@ func _step_host(delta: float) -> void:
 			p.simulate(input, delta)
 		if p.sliding and not was_sliding and Modifiers.get_fx("slide_hurt") > 0.0:
 			p.hp = maxf(1.0, p.hp - Modifiers.get_fx("slide_hurt"))  # Overclock
+		if was_sliding and not p.sliding and float(p.items.get("slide_shock", 0.0)) > 0.0:
+			for e: Node3D in enemies.live_enemies().filter(func(x: Node3D) -> bool: return x.global_position.distance_to(p.global_position) < 3.5):
+				enemies.hit(e, float(p.items["slide_shock"]), id)  # Gavel souvenir
 		Heat.step(p, city.weather(), delta)
 		if run.plane.contains(p.position) and p.position.y < run.plane.position.y - 15.0:
 			p.position = run.plane.spawn_point(p.get_index())  # fell off a wing
@@ -214,6 +217,8 @@ func _step_host(delta: float) -> void:
 		var snap: Dictionary = Snapshot.encode(players.get_children(), enemies.encode(), projectiles.encode(), session.encode(), city.encode())
 		if session.phase in ["globe", "flight", "victory"] or _tick % 30 == 0:
 			snap["r"] = run.encode()  # rarely changes in a city; keeps packets under the MTU
+		if session.phase in ["globe", "flight"] or _tick % 30 == 0 or not economy.luggage.pending.is_empty():
+			snap["l"] = economy.luggage.encode()  # carousel, lockers, full-bag choices, souvenirs
 		if run.story.version != _story_sent or _tick % 30 == 0:
 			snap["t"] = run.story.encode()
 			_story_sent = run.story.version
@@ -262,6 +267,8 @@ func _receive_snapshot(data: Variant) -> void:
 		run.apply_snapshot(data["r"])
 	if data is Dictionary and (data as Dictionary).has("t"):
 		run.story.apply_snapshot(data["t"])
+	if data is Dictionary and (data as Dictionary).has("l"):
+		economy.luggage.apply_snapshot(data["l"])
 
 
 @rpc("authority", "call_remote", "unreliable")

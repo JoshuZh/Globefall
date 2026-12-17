@@ -1,0 +1,6 @@
+{
+	"_note": "M6E souvenirs: each freed city gives every player one. No luggage slot, lasts the run, stronger (x s_mult) with an S photocard. Effects use item effect keys (actors/player.gd). Until classes have secondaries, specials and dodges, each souvenir bends the ability that exists now (docs/cities.md has the full design).",
+	"sydney": { "name": "Lucky Boomerang", "text": "Shots bounce to one more enemy", "effects": { "ricochet": 1 }, "s_effects": { "ricochet": 2 } },
+	"tokyo": { "name": "Pocket Drone", "text": "A small drone circles you and hits enemies", "effects": { "orbit": 1 }, "s_effects": { "orbit": 2 } },
+	"washington": { "name": "Gavel", "text": "A slide ends in a shockwave", "effects": { "slide_shock": 30 }, "s_effects": { "slide_shock": 45 } }
+}

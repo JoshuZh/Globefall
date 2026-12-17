@@ -325,7 +325,7 @@ func test_plane_hub_and_flight_events() -> void:
 		var nav: RID = host.get_world_3d().navigation_map
 		var start: Vector3 = Director.snap(nav, plane.spawn_point(0))
 		check(start.distance_to(plane.spawn_point(0)) < 1.5, "no navmesh on the plane")
-		for name: String in ["map_table", "repair_cash", "repair_free"]:
+		for name: String in ["map_table", "repair_cash", "repair_free", "carousel", "locker"]:
 			check(Director.reachable(nav, Director.snap(nav, plane.spot(name)), start), "cannot walk to the %s" % name)
 		for a: Vector3 in plane.spots("fires") + plane.spots("pirates"):
 			check(Director.reachable(nav, Director.snap(nav, a), start), "cannot walk to %s" % str(a))
