@@ -9,6 +9,7 @@ extends RefCounted
 ## - unstick and climb: an enemy that walks into something hops and sidesteps;
 ##   a melee enemy below you on a ledge jumps up.
 
+const SEPARATION: float = 1.4
 const GRAVITY: float = 20.0
 const CHASE: int = 0
 const WINDUP: int = 1
@@ -145,3 +146,61 @@ static func shockwave(e: Node3D, standing: Array, hurt: Callable, damage: float)
 static func wave_radius(stats: Dictionary, t: float) -> float:
 	var r: float = float(stats.get("reach", 3.0)) + t * float(stats.get("wave_speed", 0.0))
 	return r if t > 0.0 and r <= float(stats.get("wave_range", 0.0)) else 0.0
+
+
+## Which way to walk at the target: ranged ones keep their distance and
+## strafe; melee ones fan out to surround.
+static func chase(e: CharacterBody3D) -> Vector3:
+	if e.target == null:
+		return Vector3.ZERO
+	var to: Vector3 = e.target.global_position - e.global_position
+	to.y = 0.0
+	var d: float = to.length()
+	if d < 0.01:
+		return Vector3.ZERO
+	var dir: Vector3 = to / d
+	if e.stats.get("attack") == "ranged":
+		if d > float(e.stats.get("range", 12.0)):
+			return dir
+		if d < float(e.stats.get("min_range", 6.0)):
+			return -dir
+		return dir.cross(Vector3.UP) * e._strafe * 0.6
+	if d > 3.5:
+		dir = dir.rotated(Vector3.UP, e._strafe * 0.4 * clampf((d - 3.5) / 6.0, 0.0, 1.0))  # fan out and surround
+	return dir if d > float(e.stats.get("range", 2.0)) * 0.8 else Vector3.ZERO
+
+
+## A push away from crowding enemies.
+static func separation(e: CharacterBody3D, others: Array) -> Vector3:
+	var push := Vector3.ZERO
+	for o: Node3D in others:
+		if o == e:
+			continue
+		var away: Vector3 = e.global_position - o.global_position
+		away.y = 0.0
+		var d: float = away.length()
+		if d > 0.001 and d < SEPARATION:
+			push += away / d * (SEPARATION - d) / SEPARATION
+	return push
+
+
+## Fresh attack state when an enemy is (re)used from the pool.
+static func reset(e: CharacterBody3D) -> void:
+	e.attack_kind = "hit"
+	e.lunge_cd = e.rng.randf_range(0.5, 2.0)
+	e.dash_t = 0.0
+	e.burst_left = 0
+	e.wave_hit = null
+	e.combo_left = 0
+	e.restart = false
+	e.stuck_t = 0.0
+	e.side_t = 0.0
+	e.sense_t = 0.0
+
+
+static func in_attack_range(e: CharacterBody3D) -> bool:
+	var d: float = e._flat_distance(e.target.global_position)
+	if e.stats.get("attack") == "ranged":
+		return d <= float(e.stats.get("range", 12.0)) and d >= float(e.stats.get("min_range", 0.0)) * 0.7
+	return d <= float(e.stats.get("range", 2.0))
+

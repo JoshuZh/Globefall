@@ -11,7 +11,6 @@ const Brain := preload("res://actors/enemy_brain.gd")
 const Telegraph := preload("res://actors/enemy_telegraph.gd")
 const Moves := preload("res://actors/enemy_moves.gd")
 const GRAVITY: float = 20.0
-const SEPARATION: float = 1.4
 const SMOOTHING: float = 12.0
 const TELEGRAPH_COLOR: Color = Color(1.0, 0.18, 0.12, 0.45)
 
@@ -154,16 +153,7 @@ func activate(p_id: int, pos: Vector3, p_hp: float, p_elite: String, elite_scale
 	collision_layer = 0 if is_replica else 4
 	burn_t = 0.0
 	burn_dps = 0.0
-	attack_kind = "hit"
-	lunge_cd = rng.randf_range(0.5, 2.0)
-	dash_t = 0.0
-	burst_left = 0
-	wave_hit = null
-	combo_left = 0
-	restart = false
-	stuck_t = 0.0
-	side_t = 0.0
-	sense_t = 0.0
+	Moves.reset(self)
 	active = true
 	visible = true
 	set_physics_process(true)
@@ -226,20 +216,9 @@ func step(delta: float, others: Array, ctx: Dictionary = {}) -> bool:
 		seen = Brain.look(self, standing, ctx.get("space"))
 	match state:
 		State.PATROL, State.IDLE:
-			unaware_t += delta
-			if seen != null:
-				alert(seen)
-			elif unaware_t >= float(Brain.cfg["hunt_after"]) and not standing.is_empty():
-				alert(Brain.nearest(self, standing))  # the wave hunts you down eventually
-			elif state == State.PATROL:
-				move = Brain.travel(self, patrol_to, nav, delta)
-				pace = float(Brain.cfg["patrol_speed"])
-				if _flat_distance(patrol_to) < 1.0 or state_t > 12.0:
-					idle_t = rng.randf_range(float(Brain.cfg["idle_min"]), float(Brain.cfg["idle_max"]))
-					_set_state(State.IDLE)
-			elif state_t >= idle_t:
-				patrol_to = Brain.patrol_point(self, nav)
-				_set_state(State.PATROL)
+			var r: Array = Brain.unaware(self, delta, seen, standing, nav)
+			move = r[0]
+			pace = r[1]
 		State.ALERT:
 			if target != null:
 				yaw = _yaw_to(target.global_position)
@@ -249,7 +228,7 @@ func step(delta: float, others: Array, ctx: Dictionary = {}) -> bool:
 			move = Brain.hunt(self, delta, seen, standing, nav)
 			var go: bool = false
 			if state == State.CHASE and target != null and lost_t < 0.3 and state_t > 0.2 and cover_t <= 0.0:
-				go = _in_attack_range()
+				go = Moves.in_attack_range(self)
 				if go:
 					attack_kind = "hit"
 				else:
@@ -273,7 +252,7 @@ func step(delta: float, others: Array, ctx: Dictionary = {}) -> bool:
 				wave_hit = null
 				_set_state(State.CHASE)
 	lunge_cd = maxf(0.0, lunge_cd - delta)
-	move = Moves.unstick(self, move * pace + _separation(others), delta)
+	move = Moves.unstick(self, move * pace + Moves.separation(self, others), delta)
 	var speed: float = float(stats.get("speed", 4.0))
 	var flat: Vector3 = Moves.dash(self, move * speed, delta)
 	velocity.x = flat.x
@@ -305,46 +284,6 @@ func alert(p: Node3D) -> void:
 
 func _yaw_to(p: Vector3) -> float:
 	return atan2(-(p.x - global_position.x), -(p.z - global_position.z))
-
-func _in_attack_range() -> bool:
-	var d: float = _flat_distance(target.global_position)
-	if stats.get("attack") == "ranged":
-		return d <= float(stats.get("range", 12.0)) and d >= float(stats.get("min_range", 0.0)) * 0.7
-	return d <= float(stats.get("range", 2.0))
-
-
-func _chase_move() -> Vector3:
-	if target == null:
-		return Vector3.ZERO
-	var to: Vector3 = target.global_position - global_position
-	to.y = 0.0
-	var d: float = to.length()
-	if d < 0.01:
-		return Vector3.ZERO
-	var dir: Vector3 = to / d
-	if stats.get("attack") == "ranged":
-		if d > float(stats.get("range", 12.0)):
-			return dir
-		if d < float(stats.get("min_range", 6.0)):
-			return -dir
-		return dir.cross(Vector3.UP) * _strafe * 0.6
-	if d > 3.5:
-		dir = dir.rotated(Vector3.UP, _strafe * 0.4 * clampf((d - 3.5) / 6.0, 0.0, 1.0))  # fan out and surround
-	return dir if d > float(stats.get("range", 2.0)) * 0.8 else Vector3.ZERO
-
-
-func _separation(others: Array) -> Vector3:
-	var push := Vector3.ZERO
-	for o: Node3D in others:
-		if o == self:
-			continue
-		var away: Vector3 = global_position - o.global_position
-		away.y = 0.0
-		var d: float = away.length()
-		if d > 0.001 and d < SEPARATION:
-			push += away / d * (SEPARATION - d) / SEPARATION
-	return push
-
 
 func _flat_distance(p: Vector3) -> float:
 	return Vector2(p.x - global_position.x, p.z - global_position.z).length()

@@ -12,6 +12,7 @@ const WORLD_MASK: int = 1
 const CHASE: int = 0
 const PATROL: int = 3
 const SEARCH: int = 6
+const IDLE: int = 4
 
 static var cfg: Dictionary = {
 	"sight": 30.0, "hear": 8.0, "cone_deg": 70.0, "crouch_sight": 0.6, "alert_time": 0.6,
@@ -125,7 +126,7 @@ static func hunt(e: Node3D, delta: float, seen: Node3D, standing: Array, nav: RI
 			return Vector3.ZERO
 		return travel(e, e.last_seen, nav, delta)
 	if e.lost_t < 0.3 and e._flat_distance(e.target.global_position) < 10.0 and absf(e.target.global_position.y - e.global_position.y) < 1.5:
-		return e._chase_move()
+		return preload("res://actors/enemy_moves.gd").chase(e)
 	return travel(e, e.target.global_position, nav, delta)
 
 
@@ -150,7 +151,7 @@ static func take_cover(e: Node3D, delta: float, nav: RID) -> Vector3:
 		e.cover_at = find_cover(e, e.target.global_position, nav, e.get_world_3d().direct_space_state)
 		if e.cover_at == Vector3.INF:
 			e.cover_t = 0.0  # nowhere to hide: keep fighting
-			return e._chase_move()
+			return preload("res://actors/enemy_moves.gd").chase(e)
 	e.cover_t -= delta
 	if e.cover_t <= 0.0:
 		e.cover_at = Vector3.INF
@@ -194,3 +195,26 @@ static func nearest(e: Node3D, list: Array) -> Node3D:
 		if best == null or p.global_position.distance_squared_to(e.global_position) < best.global_position.distance_squared_to(e.global_position):
 			best = p
 	return best
+
+
+## Patrolling or idle: notice a player, hunt the wave down after a while,
+## or wander between patrol points. Returns [move, pace].
+static func unaware(e: CharacterBody3D, delta: float, seen: Node3D, standing: Array, nav: RID) -> Array:
+	var move := Vector3.ZERO
+	var pace: float = 1.0
+	e.unaware_t += delta
+	if seen != null:
+		e.alert(seen)
+	elif e.unaware_t >= float(cfg["hunt_after"]) and not standing.is_empty():
+		e.alert(nearest(e, standing))  # the wave hunts you down eventually
+	elif e.state == PATROL:
+		move = travel(e, e.patrol_to, nav, delta)
+		pace = float(cfg["patrol_speed"])
+		if e._flat_distance(e.patrol_to) < 1.0 or e.state_t > 12.0:
+			e.idle_t = e.rng.randf_range(float(cfg["idle_min"]), float(cfg["idle_max"]))
+			e._set_state(IDLE)
+	elif e.state_t >= e.idle_t:
+		e.patrol_to = patrol_point(e, nav)
+		e._set_state(PATROL)
+	return [move, pace]
+
