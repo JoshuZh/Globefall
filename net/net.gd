@@ -1,6 +1,7 @@
 extends Node
 ## Network abstraction. Autoloaded as `Net`. Gameplay code talks only to this,
-## never to ENet or Steam directly. ENet works now; Steam is added at M7.
+## never to ENet or Steam directly. ENet for local play and tests; Steam
+## lobbies (M7) live in the child node "Steam" (net/steam_lobby.gd).
 ## The host is always peer 1 and is authoritative.
 
 signal peer_joined(id: int)
@@ -17,6 +18,7 @@ const MAX_PLAYERS: int = 4
 var backend: Backend = Backend.ENET
 var api: SceneMultiplayer = SceneMultiplayer.new()
 var _peer: MultiplayerPeer = null
+var steam: Node  # net/steam_lobby.gd
 
 
 func _init() -> void:
@@ -30,6 +32,9 @@ func _init() -> void:
 func _ready() -> void:
 	# In the game, RPCs on every node route through this API.
 	get_tree().set_multiplayer(api)
+	steam = preload("res://net/steam_lobby.gd").new()
+	steam.name = "Steam"
+	add_child(steam)
 
 
 ## Starts hosting. The host counts as one of MAX_PLAYERS.
@@ -58,6 +63,8 @@ func join(address: String, port: int = DEFAULT_PORT) -> Error:
 
 
 func close() -> void:
+	if steam != null and _peer != null:
+		steam.leave()
 	if _peer != null:
 		_peer.close()
 	_peer = null

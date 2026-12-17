@@ -110,7 +110,7 @@ func _process(delta: float) -> void:
 		me_text = "HP %d / %d   Level %d   XP %d / %d   Cash $%d%s" % [ceili(minf(me.hp, me.max_hp)), ceili(me.max_hp), me.level, int(me.xp), int(me.xp_next), me.cash, ("   OUTRAGE -15% damage" if me.outrage > 0.0 else "") + ("   GUN JAMMED (heatwave)" if me.jam > 0.0 else ("   Heat %d%%" % int(me.heat) if me.heat > 1.0 else ""))]
 	_info.text = "%s  |  players %d  |  %s\n%s\nWASD move  Mouse aim  LMB fire  Space jump  Shift sprint  C crouch (sprint+C slide)  E revive (hold) / shop  Q item  G ready\nF3 pixels  F4/F5 pixel size  Esc free mouse%s" % [
 		"HOST" if mp.is_server() else "CLIENT", players.get_child_count(), me_text, _status_line(me, s),
-		"  F8 +Doom  F9 clear wave (host, debug)" if mp.is_server() and OS.is_debug_build() else ""]
+		("  F8 +Doom  F9 clear wave (host, debug)" if mp.is_server() and OS.is_debug_build() else "") + ("  F6 invite (Steam)" if Net.steam.lobby_id != 0 else "")]
 	var on_plane: bool = s.phase in ["globe", "flight"]
 	_wave.text = ("ON THE PLANE   |   Hull %d%%   |   City %d of %d next" % [int(m.run.plane.hull), m.run.route.size() + 1, int(m.run.cfg.get("cities_per_run", 3))]) if on_plane else "%s  |  %s of %d   |   Enemies left %d   |   Second Winds %d%s" % [m.city.data.get("name", ""), s.wave_name(), s.wave_count(), s.enemies_left, s.second_winds, _civilian_text(m.city)]
 	_taunt.text = m.run.story.taunt

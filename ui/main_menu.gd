@@ -22,9 +22,21 @@ func _ready() -> void:
 	Net.connected.connect(_start_match)
 	Net.connection_failed.connect(func() -> void: _status.text = "Could not connect.")
 	Net.disconnected.connect(func() -> void: _end_match("Host left the game."))
+	Net.steam.lobby_ready.connect(func(_id: int) -> void:
+		_set_title("Host (Steam)")
+		_start_match())
+	Net.steam.failed.connect(func(reason: String) -> void: _status.text = reason)
+	Net.steam.start()  # so invites accepted from the friends list reach us
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	_bot = args.has("--bot")
-	if args.has("--continue"):
+	var lobby: int = Net.steam.lobby_from_args(OS.get_cmdline_args() + args)
+	if lobby != 0:
+		_set_title("Client (Steam)")
+		Net.steam.join_lobby(lobby)
+		_status.text = Net.steam.status
+	elif args.has("--steam-host"):
+		_on_steam_host()
+	elif args.has("--continue"):
 		_on_continue()
 	elif args.has("--host"):
 		_on_host()
@@ -42,6 +54,13 @@ func _on_host() -> void:
 		return
 	_set_title("Host")
 	_start_match()
+
+
+func _on_steam_host() -> void:
+	if not Net.steam.host_lobby():
+		_status.text = Net.steam.status
+		return
+	_status.text = Net.steam.status
 
 
 ## Host a saved run (written on the globe map between cities).
@@ -93,7 +112,7 @@ func _build_menu() -> void:
 	_menu.custom_minimum_size = Vector2(320, 0)
 	layer.add_child(_menu)
 	var title := Label.new()
-	title.text = "GLOBEFALL  (M6 test build)"
+	title.text = "GLOBEFALL  (M7 test build)"
 	title.add_theme_font_size_override("font_size", 28)
 	_menu.add_child(title)
 	var host := Button.new()
@@ -114,6 +133,14 @@ func _build_menu() -> void:
 	join.text = "Join game"
 	join.pressed.connect(_on_join)
 	_menu.add_child(join)
+	var steam_host := Button.new()
+	steam_host.text = "Host on Steam (friends join from your invite)"
+	steam_host.pressed.connect(_on_steam_host)
+	_menu.add_child(steam_host)
+	var steam_note := Label.new()
+	steam_note.text = "To join a friend on Steam: accept their invite, or right-click them in your Steam friends list and pick Join Game."
+	steam_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_menu.add_child(steam_note)
 	_menu.add_child(_pixel_picker())
 	_menu.add_child(_stamp_picker())
 	_status = Label.new()
