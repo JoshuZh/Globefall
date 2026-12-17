@@ -1,0 +1,18 @@
+{
+	"_note": "M6B news on the plane TV after each city. A headline per Doom tone (0 Uneasy .. 3 Apocalypse), then one detail line for each fact that applies. {city} {grade} {saved} {lost} {harms} {landmarks} {deaths} {doom} are filled in.",
+	"anchor": "Rae Calloway, GNN",
+	"headlines": [
+		["{city} breathes again! Grade {grade} recovery under way", "Good news from {city}: ruler gone, coffee shops reopen"],
+		["{city} freed, but the sky is the wrong colour", "{city} liberated as experts urge calm. Experts not calm"],
+		["{city} free! Also: is the world ending? Our panel says maybe", "Ruler out in {city}. Doom at {doom}%. Please stay indoors"],
+		["{city} SAVED. EVERYTHING ELSE: NOT GREAT", "THIS JUST IN: {city} free, sky on fire, anchor very worried"]
+	],
+	"details": {
+		"saved": "Locals cheer: {saved} civilians led to safety.",
+		"lost": "Sadly, {lost} civilians were lost in the fighting.",
+		"harms": "Questions asked after {harms} civilians were hit by stray shots.",
+		"landmarks": "{landmarks} landmark(s) toppled. Tourism board 'devastated'.",
+		"deaths": "Sources say the heroes went down {deaths} time(s).",
+		"clean": "Not a scratch on the skyline. Remarkable."
+	}
+}

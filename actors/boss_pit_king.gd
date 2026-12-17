@@ -147,6 +147,8 @@ func hit(amount: float, part: String) -> bool:
 	if not active:
 		return false
 	var mult: float = float(stats.get("vent_mult", 3.0)) if part == "vent" and vents_open() else float(stats.get("armour_mult", 0.25))
+	if part == "landmark":
+		mult = 1.0  # a dropped landmark ignores armour (M6B)
 	hp = maxf(0.0, hp - amount * mult)
 	_flash = 0.1
 	if not phase2 and hp <= max_hp * 0.5:

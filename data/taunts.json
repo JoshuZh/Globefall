@@ -1,0 +1,30 @@
+{
+	"_note": "M6B ruler taunts: short subtitled lines, picked at random per event and never repeated within a run. Events: arrival, wave, boss, boss_hurt, doom, down, wipe. Original lines for fictional rulers.",
+	"sydney": {
+		"arrival": ["Welcome to my pit. Mind the edge.", "Tourists! Grab a shovel or get out of the way.", "Every city needs a foundation. You'll do."],
+		"wave": ["Crew! Earn your lunch.", "Dig them in, lads.", "Another shift, another nuisance.", "Hard hats on. Hard heads optional."],
+		"boss": ["Nobody outdigs the Pit King!", "Let's see how deep you go."],
+		"boss_hurt": ["You scratched the paint. Now I'm cross.", "Full throttle! Drop the bucket!"],
+		"doom": ["Hear that rumble? That's progress.", "The ground gives way, and so will you."],
+		"down": ["Stay down there. It's cosy.", "One more for the foundations."],
+		"wipe": ["Buried. Back to work, everyone.", "And that's why we wear hi-vis."]
+	},
+	"tokyo": {
+		"arrival": ["A thousand eyes have already counted you.", "You landed in my city. My city noticed.", "Remove your shoes. You will not need them long."],
+		"wave": ["Units three through nine: proceed.", "Efficiency is beautiful. Watch.", "Another shift begins. Mine never ends.", "My bodies are many. Your patience is not."],
+		"boss": ["I am not one man. I am a schedule.", "Every part of me is replaceable. Are you?"],
+		"boss_hurt": ["Splitting the workload.", "Divide, and keep dividing."],
+		"doom": ["The forecast is very bad. For you.", "The storm runs on my timetable."],
+		"down": ["A defective unit. Recall it.", "Performance review: failed."],
+		"wipe": ["Restart the line.", "Thank you for your participation."]
+	},
+	"washington": {
+		"arrival": ["Welcome, bidders! Everything is for sale.", "You're late. The auction started years ago.", "Paddles up! Who wants a war?"],
+		"wave": ["Lot number one: a squad of eager volunteers.", "Do I hear a hundred soldiers? Sold!", "Going once, going twice...", "Bidding is open. So are you."],
+		"boss": ["The gavel falls on you today.", "Final lot of the evening: your futures."],
+		"boss_hurt": ["Reserve price not met! Send more!", "I'll pay double for whoever stops them."],
+		"doom": ["Prices are soaring. So is the danger.", "Markets love a catastrophe."],
+		"down": ["Sold, to the floor.", "One bidder fewer."],
+		"wipe": ["No sale. Next round.", "Thank you all for bidding. Again."]
+	}
+}

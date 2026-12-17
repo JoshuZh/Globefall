@@ -11,6 +11,7 @@ const GameData := preload("res://core/game_data.gd")
 const PhotoGrade := preload("res://run/photo_grade.gd")
 const MapBuilder := preload("res://run/map_builder.gd")
 const WeatherScript := preload("res://run/weather.gd")
+const LandmarksScript := preload("res://run/landmarks.gd")
 
 var id: String = "sydney"
 var data: Dictionary = {}
@@ -28,6 +29,7 @@ var is_replica: bool = false
 @onready var allies: Node3D = $Allies
 @onready var ghosts: Node3D = $Ghosts
 var field_weather: Node3D  # typhoon gusts, lightning (run/weather.gd)
+var landmarks: Node3D  # destructible landmarks (run/landmarks.gd)
 
 
 func load_city(city_id: String) -> void:
@@ -41,6 +43,11 @@ func load_city(city_id: String) -> void:
 		field_weather = WeatherScript.new()
 		field_weather.name = "Weather"
 		add_child(field_weather)
+	if landmarks == null:
+		landmarks = LandmarksScript.new()
+		landmarks.name = "Landmarks"
+		add_child(landmarks)
+	landmarks.build(layout)
 	field_weather.damage_player = hooks.get("damage_player", Callable())
 	field_weather.setup(weather(), hash(id) ^ int(session.get("_seed") if session != null else 0))
 	for m: Node3D in set_scene.get_node("CivilianSpots").get_children():
@@ -119,6 +126,8 @@ func reset() -> void:
 	clear()
 	allies.clear()
 	ghosts.clear()
+	if landmarks != null:
+		landmarks.build(layout)
 	grade = ""
 	clear_time = 0.0
 	timing = false
@@ -148,6 +157,8 @@ func on_wave_start(wave: Dictionary, players: int, hp_mult: float) -> void:
 ## boss wave (the city is liberated).
 func on_wave_cleared(wave: Dictionary, economy: Node, player_nodes: Array) -> bool:
 	if int(wave.get("civilians", 0)) > 0:
+		get_parent().run.story.city_add("saved", maxi(0, int(wave["civilians"]) - civilians.lost))
+		get_parent().run.story.city_add("lost", civilians.lost)
 		if civilians.lost == 0:
 			for p: Node in player_nodes:
 				economy.give_crate(p.peer_id)
@@ -156,6 +167,7 @@ func on_wave_cleared(wave: Dictionary, economy: Node, player_nodes: Array) -> bo
 	if wave.has("boss"):
 		timing = false
 		grade = PhotoGrade.grade(clear_time / 60.0, session.doom.value, data.get("grades", []))
+		grade = landmarks.lower(grade, landmarks.broken_count())  # each fallen landmark costs a grade
 		session.doom.add(float(data.get("doom_on_liberation", -5.0)))
 		for p: Node in player_nodes:
 			economy.give_crate(p.peer_id)  # each ruler drops one free crate
@@ -172,11 +184,11 @@ func tick(delta: float) -> void:
 
 
 func encode() -> Array:
-	return [boss.encode(), civilians.encode(), allies.encode(), grade, clear_time, id, ghosts.encode(), field_weather.encode()]
+	return [boss.encode(), civilians.encode(), allies.encode(), grade, clear_time, id, ghosts.encode(), field_weather.encode(), landmarks.encode()]
 
 
 func apply_snapshot(s: Array) -> void:
-	if s.size() != 8 or not s[6] is Array or not s[7] is Array or not s[0] is Array or not s[1] is PackedFloat32Array or not s[2] is Array:
+	if s.size() != 9 or not s[6] is Array or not s[7] is Array or not s[0] is Array or not s[1] is PackedFloat32Array or not s[2] is Array:
 		return
 	if str(s[5]) != id:
 		switch_requested.emit(str(s[5]))
@@ -188,3 +200,4 @@ func apply_snapshot(s: Array) -> void:
 	clear_time = float(s[4])
 	ghosts.apply_snapshot(s[6])
 	field_weather.apply_snapshot(s[7])
+	landmarks.apply_snapshot(int(s[8]))

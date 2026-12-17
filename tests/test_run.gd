@@ -362,3 +362,16 @@ func test_plane_hub_and_flight_events() -> void:
 		check(await s._wait(func() -> bool: return client.session.phase == "intermission" and client.city.id == "tokyo"), "did not land after the event")
 		check(p.global_position.distance_to(host.city.player_spawn(0)) < 6.0, "players left on the plane after landing")
 	await _finish()
+
+
+func test_every_city_enemy_type_is_known() -> void:
+	var known: Array = preload("res://run/enemy_manager.gd").TYPES
+	var cities: Dictionary = GameData.load_json("cities.json")
+	for id: String in cities:
+		for w: Dictionary in cities[id].get("waves", []):
+			for t: String in w.get("mix", {}):
+				check(known.has(t), "%s wave uses unknown enemy %s" % [id, t])
+		for b: Dictionary in cities[id].get("boss", {}).values():
+			for key: String in ["crew", "buy"]:
+				for t: String in b.get(key, {}):
+					check(known.has(t), "%s boss %s uses unknown enemy %s" % [id, key, t])

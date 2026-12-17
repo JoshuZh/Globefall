@@ -20,6 +20,7 @@ var items_data: Dictionary
 var players: Node3D
 var enemies: Node3D
 var session: Node
+var tally: Callable  # (peer, stat, n): run/story.gd counts spending and crates
 var shop_pos: Vector3 = Vector3.ZERO
 var ready_peers: Callable  # () -> Array[int]: clients whose arena exists (host)
 var class_stats: Dictionary = {}
@@ -164,6 +165,8 @@ func _apply(p: Node) -> void:
 func _open_crate(peer: int) -> void:
 	var st: Dictionary = _host_state(peer)
 	var r: Dictionary = loot.open_crate(st["rng"], st["since_good"], class_stats.get("id", "courier"), _taken)
+	if tally.is_valid():
+		tally.call(peer, "crates", 1)
 	st["since_good"] = r["since_good"]
 	st["cursed"] = r["cursed"]
 	r["strip"] = loot.strip(st["rng"], 24, class_stats.get("id", "courier"))
@@ -183,6 +186,8 @@ func request_buy(index: int) -> void:
 	var id: String = st["offers"][index]
 	if id == "" or p.cash < loot.price(id):
 		return
+	if tally.is_valid():
+		tally.call(peer, "spent", loot.price(id))
 	p.cash -= loot.price(id)
 	st["offers"][index] = ""
 	grant(peer, id)

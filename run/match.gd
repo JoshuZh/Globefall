@@ -35,6 +35,7 @@ var _time: float = 0.0
 var _tick: int = 0
 var _next_log: float = 1.0
 var _fx_rng: SeededRng
+var _story_sent: int = -1
 
 @onready var players: Node3D = $Players
 @onready var enemies: Node3D = $Enemies
@@ -195,6 +196,9 @@ func _step_host(delta: float) -> void:
 		var snap: Dictionary = Snapshot.encode(players.get_children(), enemies.encode(), projectiles.encode(), session.encode(), city.encode())
 		if session.phase in ["globe", "flight", "victory"] or _tick % 30 == 0:
 			snap["r"] = run.encode()  # rarely changes in a city; keeps packets under the MTU
+		if run.story.version != _story_sent or _tick % 30 == 0:
+			snap["t"] = run.story.encode()
+			_story_sent = run.story.version
 		for id: int in _connected_ready_peers():
 			_receive_snapshot.rpc_id(id, snap)
 
@@ -238,6 +242,8 @@ func _receive_snapshot(data: Variant) -> void:
 	city.apply_snapshot(s["city"])
 	if data is Dictionary and (data as Dictionary).has("r"):
 		run.apply_snapshot(data["r"])
+	if data is Dictionary and (data as Dictionary).has("t"):
+		run.story.apply_snapshot(data["t"])
 
 
 @rpc("authority", "call_remote", "unreliable")

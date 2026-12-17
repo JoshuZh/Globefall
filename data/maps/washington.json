@@ -36,7 +36,6 @@
 	],
 	"models": [
 		{ "model": "exchange_hall", "pos": [0, 0, -76], "rot": 180, "box": [16, 10, 10] },
-		{ "model": "obelisk", "pos": [0, 2.5, -12], "box": [3, 14, 3] },
 		{ "model": "apartment", "pos": [-24, 0, -42], "rot": 90, "box": [7, 15, 6] },
 		{ "model": "apartment", "pos": [24, 0, -44], "rot": -90, "box": [7, 15, 6] },
 		{ "model": "shophouse", "pos": [-20, 0, 30], "rot": 90, "box": [6, 6.7, 5] },
@@ -56,6 +55,12 @@
 		{ "model": "oak_tree", "pos": [-70, 0, 50], "cylinder": [0.4, 3.0] },
 		{ "model": "oak_tree", "pos": [70, 0, 52], "cylinder": [0.4, 3.0] },
 		{ "model": "oak_tree", "pos": [34, 0, -6], "cylinder": [0.4, 3.0] }
+	],
+	"_landmarks": "M6B: shoot the orange support and the landmark falls along fall_dir [x, z], hitting enemies and the ruler within radius of where it lands (damage, once). Each one fallen lowers the photocard a grade.",
+	"landmarks": [
+		{ "name": "Obelisk", "model": "obelisk", "scale": 1.0, "pos": [0, 2.5, -12], "box": [3, 14, 3], "support": [0, 3.1, -10.2], "support_hp": 180, "fall_dir": [0, -1], "radius": 6, "damage": 450 },
+		{ "name": "Hall Oak", "model": "oak_tree", "scale": 2.2, "pos": [-16, 0, -58], "box": [2, 10, 2], "support": [-14.7, 0.6, -58], "support_hp": 120, "fall_dir": [1, 0], "radius": 6, "damage": 450 },
+		{ "name": "Lamp Column", "model": "obelisk", "scale": 0.7, "pos": [17, 0, -56], "box": [2.2, 10, 2.2], "support": [15.6, 0.6, -56], "support_hp": 140, "fall_dir": [-1, 0], "radius": 6, "damage": 450 }
 	],
 	"spawn_points": [
 		[-40, 0, 32], [40, 0, -34], [-52, 4, -10], [46, 4, 18], [54, 8, 4], [6, 2.5, -12],

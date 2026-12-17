@@ -6,7 +6,7 @@ signal enemy_killed(type: String, elite: String, killer: int)
 
 const EnemyScript := preload("res://actors/enemy.gd")
 const Brain := preload("res://actors/enemy_brain.gd")
-const TYPES: Array[String] = ["brute", "grunt", "shooter"]  # index = wire id
+const TYPES: Array[String] = ["brute", "grunt", "shooter", "drone"]  # index = wire id (append only)
 const STRIDE: int = 11
 
 var defs: Dictionary = {}

@@ -12,19 +12,23 @@ static func revive_step(s: Node, delta: float, inputs: Dictionary) -> void:
 		if not p.downed:
 			continue
 		var helped: bool = false
+		var helper: int = 0
 		for q: Node3D in s.standing_players():
 			var input: PlayerInput = inputs.get(q.peer_id)
 			if input != null and input.interact and q.position.distance_to(p.position) <= reach:
 				helped = true
+				helper = q.peer_id
 		if helped:
 			p.revive += delta
 			if p.revive >= need:
 				p.revive_up(float(death.get("revive_hp_fraction", 0.5)))
+				_story(s).add(helper, "revives")
 		else:
 			p.revive = 0.0
 			p.bleed += delta
 			if p.bleed >= float(death.get("bleed_out_seconds", 20.0)):
 				p.bleed_out()
+				_story(s).add(p.peer_id, "deaths")
 				if s.city != null:
 					s.city.ghosts.drop(p)  # leaves 25% cash and XP behind
 
@@ -37,3 +41,7 @@ static func ready_step(s: Node, inputs: Dictionary) -> void:
 	s.ready_count = s.ready_peers.size()
 	if s.ready_count >= s.players.get_child_count() and s.players.get_child_count() > 0:
 		s.timer = minf(s.timer, 3.0)
+
+
+static func _story(s: Node) -> Node:
+	return s.get_parent().get_node("Story")

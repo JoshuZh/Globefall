@@ -14,6 +14,7 @@ var _toast: Label
 var _toast_t: float = 0.0
 var _boss_label: Label
 var _boss_bar: ProgressBar
+var _taunt: Label  # ruler taunt subtitle (M6B)
 
 
 func _ready() -> void:
@@ -39,6 +40,10 @@ func _ready() -> void:
 	_doom_bar.offset_top = 72
 	_doom_bar.offset_bottom = 84
 	add_child(_doom_bar)
+	_taunt = _label("", 20, Control.PRESET_BOTTOM_WIDE)
+	_taunt.offset_top = -150
+	_taunt.offset_bottom = -110
+	_taunt.add_theme_color_override("font_color", Color(1.0, 0.82, 0.55))
 	_boss_label = _label("", 18, Control.PRESET_TOP_WIDE)
 	_boss_label.offset_top = 70
 	_boss_bar = ProgressBar.new()
@@ -102,6 +107,7 @@ func _process(delta: float) -> void:
 		"HOST" if mp.is_server() else "CLIENT", players.get_child_count(), me_text, _status_line(me, s),
 		"  F8 +Doom  F9 clear wave (host, debug)" if mp.is_server() and OS.is_debug_build() else ""]
 	_wave.text = "%s  |  %s of %d   |   Enemies left %d   |   Second Winds %d%s" % [m.city.data.get("name", ""), s.wave_name(), s.wave_count(), s.enemies_left, s.second_winds, _civilian_text(m.city)]
+	_taunt.text = m.run.story.taunt
 	_banner.text = _banner_text(s)
 	_banner.visible = not get_node("Shop").visible
 	var stage: int = s.doom.stage_index()
@@ -154,12 +160,15 @@ func _banner_text(s: Node) -> String:
 		"victory":
 			var run: Node = get_parent().run
 			if run.grades.size() > 0:
-				return "RUN COMPLETE! %d cities freed (%s)\nNew run in %d" % [run.grades.size(), " ".join(PackedStringArray(run.grades)), ceili(maxf(s.timer, 0.0))]
+				var lines: PackedStringArray = []
+				for a: Array in run.story.awards:
+					lines.append("%s %s: %s" % ["You" if a[0] == get_parent().multiplayer.get_unique_id() else "P%d" % (_seat(a[0]) + 1), a[1].to_upper(), a[2]])
+				return "RUN COMPLETE! %d cities freed (%s). New run in %d\n%s" % [run.grades.size(), " ".join(PackedStringArray(run.grades)), ceili(maxf(s.timer, 0.0)), "\n".join(lines)]
 			return "CITY HELD! All waves cleared\nRestarting in %d" % ceili(maxf(s.timer, 0.0))
 		"active":
 			return get_parent().city.field_weather.status()
 		"globe":
-			return "ON THE PLANE   Hull %d%%\nVote at the map table (keys 1-3). Hold E at the back to repair" % int(get_parent().run.plane.hull)
+			return "ON THE PLANE   Hull %d%%   Vote at the map table (keys 1-3). Hold E at the back to repair\n%s" % [int(get_parent().run.plane.hull), get_parent().run.story.news]
 		"flight":
 			var r: Node = get_parent().run
 			var ev: String = r.events.status(get_parent().players.get_child_count())
@@ -167,3 +176,8 @@ func _banner_text(s: Node) -> String:
 		"run_over":
 			return "RUN OVER: no Second Winds left\nRestarting in %d" % ceili(maxf(s.timer, 0.0))
 	return ""
+
+
+func _seat(peer: int) -> int:
+	var p: Node = get_parent().players.get_node_or_null(str(peer))
+	return p.get_index() if p != null else 0

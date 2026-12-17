@@ -15,6 +15,7 @@ var hull: float = 100.0
 var landings: int = 0
 var notify: Callable  # (peer, text)
 var session: Node
+var tv: Label3D  # the news TV on the nose wall (M6B)
 var _owed: Dictionary = {}  # peer -> part of a cash point not yet paid
 
 
@@ -23,6 +24,15 @@ func build() -> void:
 	var o: Array = GameData.load_json("maps/plane.json").get("origin", [0, 220, 0])
 	position = Vector3(o[0], o[1], o[2])
 	layout = MapBuilder.build("plane", self)
+	tv = Label3D.new()
+	tv.position = Vector3(-19.6, 2.8, 0)
+	tv.rotation.y = -PI * 0.5
+	tv.font_size = 18
+	tv.outline_size = 6
+	tv.width = 900.0
+	tv.autowrap_mode = TextServer.AUTOWRAP_WORD
+	tv.modulate = Color(0.75, 0.95, 1.0)
+	add_child(tv)
 	for l: Dictionary in layout.get("labels", []):
 		var label := Label3D.new()
 		label.text = l["text"]

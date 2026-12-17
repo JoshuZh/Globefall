@@ -63,6 +63,12 @@
 		{ "model": "maple_tree", "pos": [70, 0, 64], "cylinder": [0.3, 3.0] },
 		{ "model": "maple_tree", "pos": [26, 0, 50], "cylinder": [0.3, 3.0] }
 	],
+	"_landmarks": "M6B: shoot the orange support and the landmark falls along fall_dir [x, z], hitting enemies and the ruler within radius of where it lands (damage, once). Each one fallen lowers the photocard a grade.",
+	"landmarks": [
+		{ "name": "Neon Tower", "model": "pagoda_tower", "scale": 1.0, "pos": [-18, 0, -66], "box": [7, 14, 7], "support": [-14.2, 0.6, -66], "support_hp": 160, "fall_dir": [1, 0], "radius": 7, "damage": 500 },
+		{ "name": "Signal Tower", "model": "pagoda_tower", "scale": 0.8, "pos": [19, 0, -42], "box": [5.6, 11, 5.6], "support": [15.9, 0.6, -42], "support_hp": 140, "fall_dir": [-1, 0], "radius": 6, "damage": 450 },
+		{ "name": "Shrine Maple", "model": "maple_tree", "scale": 2.4, "pos": [-44, 3, 36], "box": [1.4, 9, 1.4], "support": [-43, 3.6, 36], "support_hp": 100, "fall_dir": [1, 0], "radius": 5, "damage": 350 }
+	],
 	"spawn_points": [
 		[-32, 0, 48], [40, 0, -34], [-50, 3, 30], [48, 7, 32], [-40, 6, -10], [40, 6, -10],
 		[0, 0, -28], [-26, 0, -60], [30, 0, 10], [-62, 0, 50], [62, 0, 52], [0, 0, 22],

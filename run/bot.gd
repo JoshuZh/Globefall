@@ -57,7 +57,7 @@ static func input(m: Node, time: float) -> PlayerInput:
 	input.sprint = dir != Vector3.ZERO and not can_see
 	input.crouch = input.sprint and fmod(time + me.peer_id % 7, 6.0) < 0.5  # a slide now and then
 	_finish_boss(m)
-	if m.session.phase == "globe" and not m.run.votes.has(m.multiplayer.get_unique_id()) and not m.run.options.is_empty() and fmod(time, 1.0) < 0.05:
+	if m.session.phase == "globe" and m.session.timer < 17.0 and not m.run.votes.has(m.multiplayer.get_unique_id()) and not m.run.options.is_empty() and fmod(time, 1.0) < 0.05:
 		m.run.request_vote.rpc_id(1, m.run.options[m.multiplayer.get_unique_id() % m.run.options.size()])
 	if m.session.phase == "intermission":
 		_shop(m, me, input, time)

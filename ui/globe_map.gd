@@ -43,6 +43,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_m.run.plane.tv.text = _m.run.story.news
 	var on: bool = _m.session.phase == "globe"
 	visible = on
 	if not on:

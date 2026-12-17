@@ -17,20 +17,29 @@ static func resolve(m: Node, p: Node3D, collider: Object, dmg: float, rng: RefCo
 		return OnHit.apply(m.enemies, p, collider, dmg, rng)
 	var boss: Node = m.city.boss
 	if collider == boss or (collider.get_parent() == boss and collider.has_meta("boss_part")):
-		var part: String = str(collider.get_meta("boss_part", "body"))
-		if boss.hit(dmg, part):
-			boss.deactivate()
-			m.session.on_boss_dead()
-			for q: Node in m.players.get_children():
-				q.add_xp(BOSS_XP)
-				q.cash += BOSS_CASH
+		hit_boss(m, dmg, str(collider.get_meta("boss_part", "body")))
+		return []
+	if collider.has_meta("landmark"):
+		m.city.landmarks.hit(int(collider.get_meta("landmark")), dmg, p.peer_id, m)
 		return []
 	if collider.has_meta("civilian") and collider.get_meta("hp") > 0.0:
 		_harm_civilian(m, p)
 	return []
 
 
+## Host: damage to the ruler; on 0 HP the wave set hears of it.
+static func hit_boss(m: Node, dmg: float, part: String) -> void:
+	var boss: Node = m.city.boss
+	if boss.active and boss.hit(dmg, part):
+		boss.deactivate()
+		m.session.on_boss_dead()
+		for q: Node in m.players.get_children():
+			q.add_xp(BOSS_XP)
+			q.cash += BOSS_CASH
+
+
 static func _harm_civilian(m: Node, p: Node3D) -> void:
+	m.run.story.add(p.peer_id, "harms")
 	var rules: Dictionary = m.city.data.get("civilian", {})
 	p.hp = maxf(1.0, p.hp - float(rules.get("self_damage", 5)))
 	if p.outrage <= 0.0:

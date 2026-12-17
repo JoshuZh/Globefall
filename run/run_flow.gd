@@ -14,6 +14,7 @@ const Routes := preload("res://run/routes.gd")
 const SeededRng := preload("res://core/rng.gd")
 const PlaneScript := preload("res://run/plane.gd")
 const EventsScript := preload("res://run/flight_events.gd")
+const StoryScript := preload("res://run/story.gd")
 const EVENTS: Array[String] = ["pirates", "fire", "turbulence", "distress"]
 
 var cfg: Dictionary = {}
@@ -25,6 +26,7 @@ var legs: Array = []  # this leg's choices with open/closed and why (run/routes.
 var chosen: String = ""  # where the plane is flying
 var plane: Node3D
 var events: Node3D
+var story: Node  # taunts, news, awards (run/story.gd)
 var _rng: SeededRng
 var save_path: String = SaveGame.RUN_PATH
 var _saved_players: Array = []  # from a resumed save, applied by join order
@@ -46,6 +48,12 @@ func setup(m: Node) -> void:
 		plane.notify = func(_peer: int, text: String) -> void: _tell_all(text)
 		events = EventsScript.new()
 		plane.add_child(events)
+		story = StoryScript.new()
+		story.name = "Story"
+		m.add_child(story)
+		story.setup(m.run_seed)
+		m.enemies.enemy_killed.connect(func(_t: String, _e: String, killer: int) -> void: story.add(killer, "kills"))
+		m.economy.tally = story.add
 	_resume = SaveGame.migrate(m.resume) if m.multiplayer.is_server() else {}
 	if not _resume.is_empty():
 		route = _resume.get("route", route).duplicate()
@@ -110,7 +118,9 @@ func city_info(id: String) -> Dictionary:
 
 ## Host: the photocard is over.
 func _on_city_finished() -> void:
+	story.make_news(_m)
 	if is_last_city():
+		story.make_awards(_m.players.get_children().map(func(p: Node) -> int: return p.peer_id))
 		SaveGame.record_run(route, grades)
 		SaveGame.erase(save_path)
 		_m.session.set_run_complete(float(cfg.get("run_complete_seconds", 14.0)))
@@ -128,6 +138,7 @@ func _on_city_finished() -> void:
 
 ## Host, every tick: repairs and the vote on the ground, events in the air.
 func host_step(delta: float, inputs: Dictionary) -> void:
+	story.host_step(delta, _m)
 	match _m.session.phase:
 		"globe":
 			plane.repair_step(delta, _m.players, inputs)
@@ -208,6 +219,7 @@ func _on_run_reset() -> void:
 	votes.clear()
 	legs.clear()
 	plane.hull = 100.0
+	story.reset()
 	_rng = SeededRng.new(_m.run_seed).fork("route")
 	if _m.city.id != start_city():
 		_m.change_city(start_city())
