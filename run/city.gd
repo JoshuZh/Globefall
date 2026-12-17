@@ -9,6 +9,7 @@ signal liberated(grade: String)
 const GameData := preload("res://core/game_data.gd")
 const BossScript := preload("res://actors/boss_pit_king.gd")
 const PhotoGrade := preload("res://run/photo_grade.gd")
+const MapBuilder := preload("res://run/map_builder.gd")
 
 var id: String = "sydney"
 var data: Dictionary = {}
@@ -18,6 +19,7 @@ var clear_time: float = 0.0
 var timing: bool = false
 var session: Node
 var set_scene: Node3D
+var layout: Dictionary = {}  # data/maps/<id>.json
 
 @onready var civilians: Node3D = $Civilians
 @onready var allies: Node3D = $Allies
@@ -29,6 +31,7 @@ func load_city(city_id: String) -> void:
 	set_scene = (load(str(data.get("scene", ""))) as PackedScene).instantiate()
 	set_scene.name = "Set"
 	add_child(set_scene)
+	layout = MapBuilder.build(id, set_scene)
 	for m: Node3D in set_scene.get_node("CivilianSpots").get_children():
 		civilians.spots.append(m.global_position)
 	allies.keeper_pos = set_scene.get_node("Keeper").global_position
@@ -38,6 +41,32 @@ func load_city(city_id: String) -> void:
 	boss.name = "Boss"
 	add_child(boss)
 	boss.setup(data.get("boss", {}).get("pit_king", {}))
+
+
+## Where player `index` (re)appears: around the spawn in the safe zone.
+func player_spawn(index: int) -> Vector3:
+	var origin: Vector3 = set_scene.get_node("PlayerSpawn").global_position
+	return origin + Vector3([-2, 2, -4, 4][index % 4], 0.1, [0, 0, 2, 2][index % 4])
+
+
+func in_safe_zone(p: Vector3) -> bool:
+	return _in_zone(layout.get("safe_zone", {}), p)
+
+
+func in_boss_area(p: Vector3) -> bool:
+	return _in_zone(layout.get("boss_area", {}), p)
+
+
+func zone_centre(zone: String) -> Vector3:
+	var a: Array = layout.get(zone, {}).get("pos", [0, 0, 0])
+	return Vector3(a[0], a[1], a[2])
+
+
+func _in_zone(zone: Dictionary, p: Vector3) -> bool:
+	if zone.is_empty():
+		return false
+	var a: Array = zone["pos"]
+	return Vector2(p.x - a[0], p.z - a[2]).length() <= float(zone.get("radius", 0.0))
 
 
 func waves() -> Array:

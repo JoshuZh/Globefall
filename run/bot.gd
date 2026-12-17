@@ -47,7 +47,7 @@ static func input(m: Node, time: float) -> PlayerInput:
 		m.set_meta("boss_t", float(m.get_meta("boss_t", 0.0)) + 1.0 / Engine.physics_ticks_per_second)
 		if m.get_meta("boss_t") > 75.0:
 			print("BOT: F9 finishes the boss at %d HP" % int(m.city.boss.hp))
-			m.debug_clear()
+			preload("res://run/host_actions.gd").debug_clear(m)
 	if me != null and m.session.phase == "intermission":
 		_shop(m, me, input, time)
 	m.camera.yaw = input.yaw

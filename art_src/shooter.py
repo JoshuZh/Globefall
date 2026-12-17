@@ -49,4 +49,5 @@ def build():
             arm.tube(0.13, 0.13, 0.1, "brass", (0, -0.93, 0.25), segs=8, rot=(0, 0, PI / 2))
             arm.tube(0.035, 0.035, 0.9, "dark", (0, -0.79, 1.0), rot=(PI / 2, 0, 0))
             arm.tube(0.14, 0.05, 0.25, "hazard", (0, -0.79, 1.5), segs=6, rot=(PI / 2, 0, 0))
+            arm.joint("Muzzle", (0, -0.79, 1.65))  # empty: shots start here
     return m

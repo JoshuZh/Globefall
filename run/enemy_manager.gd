@@ -5,6 +5,7 @@ extends Node3D
 signal enemy_killed(type: String, elite: String, killer: int)
 
 const EnemyScript := preload("res://actors/enemy.gd")
+const Brain := preload("res://actors/enemy_brain.gd")
 const TYPES: Array[String] = ["brute", "grunt", "shooter"]  # index = wire id
 const STRIDE: int = 11
 
@@ -21,6 +22,7 @@ var _next_id: int = 1
 
 func setup(data: Dictionary) -> void:
 	modifiers = data.get("elite_modifiers", {})
+	Brain.cfg.merge(data.get("awareness", {}), true)
 	for t: String in TYPES:
 		defs[t] = data.get(t, {})
 
@@ -56,18 +58,45 @@ func clear() -> void:
 func step(delta: float, standing: Array) -> void:
 	var others: Array = _live.values()
 	var hunted: Array = standing.filter(func(p: Node) -> bool: return p.has_aggro())
+	var civ: Array = civilians.call() if civilians.is_valid() else []
+	var ctx: Dictionary = {"standing": standing, "space": get_world_3d().direct_space_state, "nav": get_world_3d().navigation_map}
 	for e: Node in others:
 		if e.burn_t > 0.0:
 			e.burn_t -= delta
 			if hit(e, e.burn_dps * delta, e.burn_owner):
 				continue
-		var civ: Array = civilians.call() if civilians.is_valid() else []
 		if e.id % 3 == 0 and not civ.is_empty() and hunted.is_empty():
-			e.target = _nearest(e, civ)
-		else:
-			e.target = _nearest(e, hunted if not hunted.is_empty() else standing)
-		if e.step(delta, others):
-			_resolve(e, standing + (civilians.call() if civilians.is_valid() else []))
+			e.target = _nearest(e, civ)  # civilians wave: some go for the people
+			e.hunting_civilian = true
+			if e.state > 2:
+				e._set_state(0)
+		elif e.hunting_civilian:
+			e.hunting_civilian = false
+			e.target = null
+		elif not hunted.is_empty() and e.state <= 2:
+			e.target = _nearest(e, hunted)  # Loud Boots: everyone who is fighting wants you
+		if e.step(delta, others, ctx):
+			_resolve(e, standing + civ)
+		if e.just_alerted:
+			e.just_alerted = false
+			shout(e, others)
+
+
+## An alerted enemy calls nearby friends who have not noticed yet.
+func shout(from: Node, others: Array) -> void:
+	var r: float = float(Brain.cfg["shout_radius"])
+	for o: Node in others:
+		if o != from and o.state >= 3 and o.state != 5 and o.global_position.distance_to(from.global_position) <= r:
+			o.alert(from.target)
+			o.just_alerted = false  # one hop only
+
+
+## Host: a gunshot at `pos` by `p` alerts enemies in earshot.
+func noise(pos: Vector3, p: Node3D) -> void:
+	var r: float = float(Brain.cfg["noise_radius"])
+	for e: Node in _live.values():
+		if e.state >= 3 and e.state != 5 and e.global_position.distance_to(pos) <= r:
+			e.alert(p)
 
 
 ## Host: a player shot hit `e`. Returns true if it died.

@@ -262,3 +262,14 @@ func _build_model(color: Color) -> void:
 	_tag.modulate = color
 	_tag.outline_modulate = Color(0.08, 0.06, 0.12)
 	add_child(_tag)
+
+
+## Where shots leave the gun: the right shoulder plus the gun's length
+## towards the aim point (the Muzzle marker's rest distance in the model).
+func muzzle_point(aim_point: Vector3) -> Vector3:
+	var arm: Node3D = _model.find_child("arm_R", true, false)
+	var muzzle: Node3D = _model.find_child("Muzzle", true, false)
+	if arm == null or muzzle == null:
+		return global_position + Aim.EYE
+	var length: float = (muzzle.global_position - arm.global_position).length()
+	return arm.global_position + (aim_point - arm.global_position).normalized() * length

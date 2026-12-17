@@ -11,9 +11,8 @@ const SeededRng := preload("res://core/rng.gd")
 const DoomScript := preload("res://run/doom.gd")
 const WavePlan := preload("res://run/wave_plan.gd")
 const PHASES: Array[String] = ["intermission", "active", "victory", "run_over", "liberation", "photocard"]
-const SPAWN_RING: float = 17.0
-const SPAWN_POINTS: int = 10
-const MIN_SPAWN_GAP: float = 9.0
+const Director := preload("res://run/director.gd")
+const Brain := preload("res://actors/enemy_brain.gd")
 
 var phase: String = "intermission"
 var wave_index: int = 0
@@ -60,7 +59,7 @@ func reset_run() -> void:
 	_clear_field()
 	for p: Node in players.get_children():
 		p.reset_progress(rules.get("level_up", {}))
-		_restore(p, 1.0)
+		_restore(p, 1.0, true)
 	run_reset.emit()
 	_set_phase("intermission", float(waves.get("first_intermission", 6.0)))
 
@@ -128,7 +127,7 @@ func encode() -> Array:
 	var m := PackedFloat32Array()
 	var warn: float = float(waves.get("spawn_warning", 1.0))
 	for k: Dictionary in markers:
-		m.append_array([k["pos"].x, k["pos"].z, clampf(k["t"] / warn, 0.0, 1.0)])
+		m.append_array([k["pos"].x, k["pos"].y, k["pos"].z, clampf(k["t"] / warn, 0.0, 1.0)])
 	return [PHASES.find(phase), wave_index, timer, doom.value, second_winds, remaining(), m, ready_count]
 
 
@@ -144,8 +143,8 @@ func apply_snapshot(s: Array) -> void:
 	enemies_left = int(s[5])
 	markers.clear()
 	var m: PackedFloat32Array = s[6]
-	for i: int in range(0, m.size() - 2, 3):
-		markers.append({"pos": Vector3(m[i], 0, m[i + 1]), "t": m[i + 2]})
+	for i: int in range(0, m.size() - 3, 4):
+		markers.append({"pos": Vector3(m[i], m[i + 1], m[i + 2]), "t": m[i + 3]})
 
 
 func _start_wave() -> void:
@@ -156,7 +155,7 @@ func _start_wave() -> void:
 	_spawn_t = 0.0
 	for p: Node in players.get_children():
 		if p.dead:
-			_restore(p, 1.0)  # bled-out players return for the next wave
+			_restore(p, 1.0, true)  # bled-out players return for the next wave
 	if city != null:
 		city.on_wave_start(list[wave_index], players.get_child_count(), doom.enemy_hp_mult())
 	_set_phase("active", 0.0)
@@ -172,9 +171,7 @@ func _spawn_step(delta: float) -> void:
 	_spawn_t -= delta
 	var cap: int = int(waves.get("max_alive", 60))
 	if _spawn_t <= 0.0 and not _queue.is_empty() and enemies.live_count() + markers.size() < cap:
-		_spawn_t = float(waves.get("spawn_interval", 1.0))
-		var next: Dictionary = _queue.pop_front()
-		markers.append({"type": next["type"], "elite": next["elite"], "pos": _pick_spawn(), "t": 0.0})
+		_spawn_group()
 
 
 func _spawn_enemy(k: Dictionary) -> void:
@@ -183,26 +180,26 @@ func _spawn_enemy(k: Dictionary) -> void:
 	var elite_mult: float = float(enemies.elite_mod(k["elite"]).get("hp_mult", 1.0)) if k["elite"] != "" else 1.0
 	var hp: float = WavePlan.enemy_hp(float(def.get("hp", 10)), players.get_child_count(),
 		float(extra.get("enemy_hp", 0.35)), doom.enemy_hp_mult(), elite_mult)
-	enemies.spawn(k["type"], k["elite"], k["pos"], hp)
+	var e: Node = enemies.spawn(k["type"], k["elite"], k["pos"], hp)
+	e.home = k.get("home", k["pos"])
+	if k.get("alert", false) and not standing_players().is_empty():
+		e.alert(Brain.nearest(e, standing_players()))  # called in by the boss: already angry
 
 
-## A spawn point on the ring, away from every player.
-func _pick_spawn() -> Vector3:
-	var options: Array[Vector3] = []
-	var best: Vector3 = Vector3.ZERO
-	var best_gap: float = -1.0
-	for i: int in SPAWN_POINTS:
-		var a: float = TAU * i / SPAWN_POINTS
-		var p := Vector3(cos(a) * SPAWN_RING, 0.1, sin(a) * SPAWN_RING * 0.8)
-		var gap: float = INF
-		for pl: Node3D in players.get_children():
-			gap = minf(gap, Vector2(pl.position.x - p.x, pl.position.z - p.z).length())
-		if gap >= MIN_SPAWN_GAP:
-			options.append(p)
-		if gap > best_gap:
-			best_gap = gap
-			best = p
-	return _rng.pick(options) if not options.is_empty() else best
+## The director picks where the next group of 3-5 appears (run/director.gd).
+func _spawn_group() -> void:
+	var cfg: Dictionary = waves.get("director", {})
+	_spawn_t = float(cfg.get("group_interval", 5.0))
+	var nav: RID = players.get_world_3d().navigation_map
+	var at: Variant = _queue[0].get("at")
+	var centre: Vector3 = Director.snap(nav, at) if at is Vector3 else Director.pick(_rng, standing_players().map(func(p: Node3D) -> Vector3: return p.global_position), city, nav, cfg)
+	var spread: float = float(cfg.get("spread", 3.0))
+	for i: int in _rng.randi_range(int(cfg.get("group_min", 3)), int(cfg.get("group_max", 5))):
+		if _queue.is_empty():
+			break
+		var next: Dictionary = _queue.pop_front()
+		var pos: Vector3 = Director.snap(nav, centre + Vector3((_rng.randf() - 0.5) * spread * 2.0, 0, (_rng.randf() - 0.5) * spread * 2.0))
+		markers.append({"type": next["type"], "elite": next["elite"], "pos": pos + Vector3(0, 0.1, 0), "t": 0.0, "home": centre, "alert": at is Vector3})
 
 
 func _revive_step(delta: float, inputs: Dictionary) -> void:
@@ -254,8 +251,11 @@ func _wave_cleared() -> void:
 		_set_phase("intermission", float(waves.get("intermission", 10.0)))
 
 
-func _restore(p: Node, fraction: float) -> void:
+func _restore(p: Node, fraction: float, home: bool = false) -> void:
 	p.revive_up(fraction)
+	if home and city != null:
+		p.position = city.player_spawn(p.get_index())  # back to the safe zone
+		p.velocity = Vector3.ZERO
 
 
 func _clear_field() -> void:
@@ -279,7 +279,7 @@ func on_boss_dead() -> void:
 func add_crew(crew: Dictionary) -> void:
 	for type: String in crew:
 		for i: int in int(crew[type]):
-			_queue.push_front({"type": type, "elite": ""})
+			_queue.push_front({"type": type, "elite": "", "at": city.boss.global_position if city != null else Vector3.ZERO})
 
 
 func _set_phase(p: String, t: float) -> void:

@@ -9,7 +9,7 @@ const PlayerScript := preload("res://actors/player.gd")
 const PistolScript := preload("res://combat/pistol.gd")
 const Aim := preload("res://combat/aim.gd")
 const Tracer := preload("res://combat/tracer.gd")
-const HitRules := preload("res://combat/hit_rules.gd")
+const HostActions := preload("res://run/host_actions.gd")
 const Heat := preload("res://combat/heat.gd")
 const SeededRng := preload("res://core/rng.gd")
 const Snapshot := preload("res://run/snapshot.gd")
@@ -18,10 +18,8 @@ const GameData := preload("res://core/game_data.gd")
 const InputSetup := preload("res://core/input_setup.gd")
 const Toon := preload("res://core/toon.gd")
 const INPUT_TIMEOUT: float = 0.5
-const SHOT_MASK: int = 1 | 4
 const FALL_LIMIT: float = -20.0
 const SNAPSHOT_EVERY: int = 2  # physics ticks
-const SPAWNS: Array[Vector3] = [Vector3(-2, 0, 4), Vector3(2, 0, 4), Vector3(-4, 0, 6), Vector3(4, 0, 6)]
 
 var input_override: PlayerInput = null  # tests set this instead of devices
 var bot: bool = false  # debug autopilot, see run/bot.gd
@@ -63,6 +61,7 @@ func _ready() -> void:
 	city.allies.setup(city.data.get("ally", {}), players, enemies, economy, session)
 	city.boss.is_replica = not multiplayer.is_server()
 	economy.setup(players, enemies, session, run_seed, stats)
+	$Quartermaster.global_position = city.set_scene.get_node("ShopSpot").global_position
 	economy.shop_pos = $Quartermaster.global_position
 	_fx_rng = SeededRng.new(run_seed).fork("on_hit")
 	if multiplayer.is_server():
@@ -71,9 +70,9 @@ func _ready() -> void:
 		enemies.fire_projectile = projectiles.fire
 		projectiles.hurt = hurt
 		city.boss.damage_player = damage_player
-		city.boss.fire_rocks = _fire_rocks
+		city.boss.fire_rocks = Callable(HostActions, "fire_rocks").bind(self)
 		city.boss.call_crew = session.add_crew
-		session.phase_changed.connect(_on_phase)
+		session.phase_changed.connect(Callable(HostActions, "on_phase").bind(self))
 		enemies.enemy_killed.connect(session.on_enemy_killed)
 		enemies.enemy_killed.connect(economy.on_enemy_killed)
 		session.phase_changed.connect(economy.on_phase)
@@ -107,15 +106,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("debug_doom"):
 		session.doom.add(10.0)
 	elif event.is_action_pressed("debug_clear_wave"):
-		debug_clear()
+		HostActions.debug_clear(self)
 
-
-## Host debug (F9): kill every enemy, and the boss.
-func debug_clear() -> void:
-	for e: Node in enemies.live_enemies():
-		enemies.hit(e, 1e9)
-	if city.boss.active:
-		HitRules.resolve(self, players.get_child(0), city.boss.get_node("Vent0"), 1e9, null)
 
 
 ## Host: an enemy attack landed on a player or a civilian.
@@ -126,26 +118,6 @@ func hurt(target: Node3D, amount: float) -> void:
 		target.take_damage(amount)
 
 
-## Host: the boss lobs rocks at the standing players (slow, dodgeable).
-func _fire_rocks(from: Vector3, targets: Array, count: int) -> void:
-	var b: Dictionary = city.boss.stats
-	for i: int in count:
-		if targets.is_empty():
-			return
-		var t: Node3D = targets[i % targets.size()]
-		var spread: Vector3 = Vector3(i - count / 2, 0, 0) * 1.6
-		projectiles.fire(from, t.global_position + Vector3(0, 0.9, 0) + spread, float(b.get("rock_speed", 12.0)), float(b.get("rock_damage", 12)) * session.doom.enemy_damage_mult())
-
-
-## Host: liberation and the photocard freeze everyone in a team pose.
-func _on_phase(phase: String) -> void:
-	var posing: bool = phase == "liberation" or phase == "photocard"
-	for p: Node3D in players.get_children():
-		p.posing = posing
-		if phase == "photocard":
-			var spot: Node3D = city.set_scene.get_node("Photo/Pose%d" % (p.get_index() % 4 + 1))
-			p.global_position = spot.global_position
-			p.yaw = 0.0
 
 
 ## Host: damage from enemies and projectiles.
@@ -170,11 +142,14 @@ func _step_host(delta: float) -> void:
 		p.simulate(input, delta)
 		Heat.step(p, city.weather(), delta)
 		if p.position.y < FALL_LIMIT:
-			p.position = SPAWNS[p.get_index() % SPAWNS.size()]
+			p.position = city.player_spawn(p.get_index())
 			p.velocity = Vector3.ZERO
 		if input.fire and p.is_standing() and Heat.can_fire(p) and _pistols[id].try_fire(_time, p.fire_rate_mult()):
 			Heat.on_shot(p, city.weather())
-			_fire(p)
+			for s: Array in HostActions.fire(self, p, _pistols[id], _fx_rng):
+				_show_shot(s[0], s[1])
+				for peer: int in _connected_ready_peers():
+					_shot_fx.rpc_id(peer, s[0], s[1])
 		if input.use_item:
 			economy.use_item(id)
 	session.host_step(delta, _inputs)
@@ -257,32 +232,10 @@ func _remove_player(id: int) -> void:
 func _spawn(id: int, index: int) -> Node:
 	var p: CharacterBody3D = PlayerScript.new()
 	p.setup(id, stats, index, level_rules)
-	p.position = SPAWNS[index % SPAWNS.size()]
+	p.position = city.player_spawn(index)
 	players.add_child(p)
 	return p
 
-
-func _fire(p: Node3D) -> void:
-	var pistol: RefCounted = _pistols[p.peer_id]
-	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var exclude: Array[RID] = [p.get_rid()]
-	# Ray 1: from the shooter's camera through the crosshair.
-	var cam: Transform3D = Aim.camera_transform(p.global_position, p.yaw, p.pitch)
-	var far: Vector3 = cam.origin - cam.basis.z * pistol.weapon_range
-	var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(cam.origin, far, SHOT_MASK, exclude))
-	var aim_point: Vector3 = hit["position"] if not hit.is_empty() else far
-	# Ray 2: from the gun to that point, so cover blocks shots.
-	var muzzle: Vector3 = p.global_position + Aim.EYE
-	var past: Vector3 = aim_point + (aim_point - muzzle).normalized() * 0.1
-	var hit2: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(muzzle, past, SHOT_MASK, exclude))
-	var end: Vector3 = hit2["position"] if not hit2.is_empty() else aim_point
-	var segments: Array = [[muzzle, end]]
-	if not hit2.is_empty():
-		segments.append_array(HitRules.resolve(self, p, hit2["collider"], pistol.damage * p.damage_mult(), _fx_rng))
-	for s: Array in segments:
-		_show_shot(s[0], s[1])
-		for id: int in _connected_ready_peers():
-			_shot_fx.rpc_id(id, s[0], s[1])
 
 
 func _show_shot(from: Vector3, to: Vector3) -> void:
