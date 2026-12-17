@@ -3,7 +3,8 @@ extends Node
 ## cooldowns, from the player's class data (data/classes.json). Host
 ## simulates; clients draw parcels and read cooldowns from encode().
 ## Kinds so far: parcel_bomb, ground_slam, heal_canister (secondary);
-## sprint_burst, rage, revive_pulse (special). Medic heal_aura passive.
+## sprint_burst, rage, revive_pulse (special); missile_volley, meteor,
+## toxin_cloud (ultimate on R). Medic heal_aura passive.
 
 const Effects := preload("res://run/kit_effects.gd")
 const Modifiers := preload("res://run/modifiers.gd")
@@ -30,7 +31,7 @@ func reset() -> void:
 
 func st(peer: int) -> Dictionary:
 	if not state.has(peer):
-		state[peer] = {"sec": 0.0, "spec": 0.0, "dodge": 0.0, "dodge_t": 0.0, "dir": Vector3.FORWARD, "buff": 0.0, "held": 0}
+		state[peer] = {"sec": 0.0, "spec": 0.0, "dodge": 0.0, "ult": 0.0, "dodge_t": 0.0, "dir": Vector3.FORWARD, "buff": 0.0, "held": 0}
 	return state[peer]
 
 
@@ -42,9 +43,9 @@ func dodging(p: Node3D) -> bool:
 func step(p: Node3D, input: PlayerInput, delta: float) -> bool:
 	var s: Dictionary = st(p.peer_id)
 	var stats: Dictionary = p._stats
-	for k: String in ["sec", "spec", "dodge"]:
+	for k: String in ["sec", "spec", "dodge", "ult"]:
 		s[k] = maxf(0.0, float(s[k]) - delta)
-	var held: int = int(input.secondary) | (int(input.special) << 1) | (int(input.dodge) << 2)
+	var held: int = int(input.secondary) | (int(input.special) << 1) | (int(input.dodge) << 2) | (int(input.ult) << 3)
 	var pressed: int = held & ~int(s["held"])
 	s["held"] = held
 	if float(s["buff"]) > 0.0:
@@ -62,6 +63,9 @@ func step(p: Node3D, input: PlayerInput, delta: float) -> bool:
 	if pressed & 2 and s["spec"] <= 0.0 and stats.has("special"):
 		s["spec"] = float(stats["special"].get("cooldown", 18.0))
 		_special(p, stats["special"])
+	if pressed & 8 and s["ult"] <= 0.0 and stats.has("ult"):
+		s["ult"] = float(stats["ult"].get("cooldown", 45.0))
+		_ult(p, stats["ult"])
 	var dg: Dictionary = stats.get("dodge", {})
 	if pressed & 4 and s["dodge"] <= 0.0 and not dg.is_empty():
 		s["dodge"] = float(dg.get("cooldown", 4.0))
@@ -111,6 +115,26 @@ func _special(p: Node3D, d: Dictionary) -> void:
 			p.damage_buff = float(d.get("damage_mult", 1.5))
 
 
+func _ult(p: Node3D, d: Dictionary) -> void:
+	var dmg: float = float(d.get("damage", 50)) * p.damage_mult()
+	var r: float = float(d.get("radius", 4.0))
+	match str(d.get("kind", "")):
+		"missile_volley":  # a strike on each of the nearest enemies, one after another
+			var near: Array = m.enemies.live_enemies().filter(func(e: Node3D) -> bool: return e.global_position.distance_to(p.global_position) < float(d.get("range", 30.0)))
+			near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(p.global_position) < b.global_position.distance_squared_to(p.global_position))
+			for i: int in mini(near.size(), int(d.get("count", 8))):
+				bombs.append([near[i].global_position, 0.3 + i * 0.09, p.peer_id, dmg, r])
+		"meteor":  # leap forward and come down hard
+			var at: Vector3 = Effects.throw_point(p, float(d.get("throw", 18.0)))
+			var flat := Vector3(at.x - p.global_position.x, 0.0, at.z - p.global_position.z)
+			p.velocity = flat / 0.55 + Vector3.UP * 7.0
+			bombs.append([at, 0.55, p.peer_id, dmg, r])
+		"toxin_cloud":  # a lingering cloud that bites over and over
+			var at: Vector3 = Effects.throw_point(p, float(d.get("throw", 14.0)))
+			for i: int in int(d.get("ticks", 8)):
+				bombs.append([at, 0.5 + i * 0.6, p.peer_id, dmg, r])
+
+
 ## Host tick for things in the world (parcel fuses).
 func world_step(delta: float) -> void:
 	for p: Node3D in m.players.get_children():
@@ -137,12 +161,12 @@ func blast(at: Vector3, radius: float, damage: float, owner: int) -> void:
 	blasts.append([at, radius, 0.4])
 
 
-## [cooldowns flat: peer, sec, spec, dodge, buff], [bombs flat: x, y, z, fuse], [blasts flat: x, y, z, radius, t]
+## [cooldowns flat: peer, sec, spec, dodge, buff, ult], [bombs flat: x, y, z, fuse], [blasts flat: x, y, z, radius, t]
 func encode() -> Array:
 	var cd: Array = []
 	for peer: int in state:
 		var s: Dictionary = state[peer]
-		cd.append_array([peer, snappedf(s["sec"], 0.1), snappedf(s["spec"], 0.1), snappedf(s["dodge"], 0.1), snappedf(s["buff"], 0.1)])
+		cd.append_array([peer, snappedf(s["sec"], 0.1), snappedf(s["spec"], 0.1), snappedf(s["dodge"], 0.1), snappedf(s["buff"], 0.1), snappedf(s["ult"], 0.1)])
 	var bs: Array = []
 	for b: Array in bombs:
 		bs.append_array([b[0].x, b[0].y, b[0].z, b[1]])
@@ -155,12 +179,13 @@ func encode() -> Array:
 func apply_snapshot(s: Variant) -> void:
 	if not s is Array or (s as Array).size() != 3:
 		return
-	for i: int in range(0, (s[0] as Array).size() - 4, 5):
+	for i: int in range(0, (s[0] as Array).size() - 5, 6):
 		var d: Dictionary = st(int(s[0][i]))
 		d["sec"] = float(s[0][i + 1])
 		d["spec"] = float(s[0][i + 2])
 		d["dodge"] = float(s[0][i + 3])
 		d["buff"] = float(s[0][i + 4])
+		d["ult"] = float(s[0][i + 5])
 	bombs.clear()
 	for i: int in range(0, (s[1] as Array).size() - 3, 4):
 		bombs.append([Vector3(s[1][i], s[1][i + 1], s[1][i + 2]), float(s[1][i + 3]), 0, 0.0, 0.0])

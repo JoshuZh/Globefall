@@ -19,6 +19,7 @@ static func ensure_actions() -> void:
 	_add("secondary", [_mouse(MOUSE_BUTTON_RIGHT), _button(JOY_BUTTON_LEFT_SHOULDER)])
 	_add("special", [_key(KEY_F), _button(JOY_BUTTON_RIGHT_SHOULDER)])
 	_add("dodge", [_key(KEY_V), _button(JOY_BUTTON_B)])
+	_add("ult", [_key(KEY_R), _button(JOY_BUTTON_DPAD_UP)])
 	_add("ready_up", [_key(KEY_G), _button(JOY_BUTTON_START)])
 	_add("skip", [_key(KEY_SPACE), _button(JOY_BUTTON_B)])
 	_add("debug_doom", [_key(KEY_F8)])

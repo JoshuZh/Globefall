@@ -11,7 +11,8 @@
 		"primary": { "name": "Pistol", "damage": 12, "shots_per_second": 4, "range": 80 },
 		"secondary": { "name": "Parcel bomb", "kind": "parcel_bomb", "cooldown": 6.0, "damage": 40, "radius": 4.0, "fuse": 1.0, "throw": 16.0 },
 		"special": { "name": "Sprint burst", "kind": "sprint_burst", "cooldown": 18.0, "seconds": 4.0, "speed_mult": 1.6 },
-		"dodge": { "distance": 6.0, "seconds": 0.22, "cooldown": 4.0, "iframes": 0.3 }
+		"ult": {"name": "Missile volley", "kind": "missile_volley", "cooldown": 40.0, "damage": 55, "radius": 3.5, "count": 8, "range": 30.0},
+    "dodge": { "distance": 6.0, "seconds": 0.22, "cooldown": 4.0, "iframes": 0.3 }
 	},
 	"boxer": {
 		"name": "Street Boxer", "model": "boxer", "unlock": { "stat": "cities_freed", "at": 1, "text": "free 1 city" },
@@ -22,7 +23,8 @@
 		"primary": { "name": "Fists", "kind": "melee", "damage": 22, "shots_per_second": 2.5, "range": 2.6 },
 		"secondary": { "name": "Ground slam", "kind": "ground_slam", "cooldown": 7.0, "damage": 45, "radius": 5.0 },
 		"special": { "name": "Rage", "kind": "rage", "cooldown": 20.0, "seconds": 6.0, "damage_mult": 1.5 },
-		"dodge": { "distance": 5.0, "seconds": 0.22, "cooldown": 4.0, "iframes": 0.3 }
+		"ult": {"name": "Meteor", "kind": "meteor", "cooldown": 35.0, "damage": 110, "radius": 7.0, "throw": 18.0},
+    "dodge": { "distance": 5.0, "seconds": 0.22, "cooldown": 4.0, "iframes": 0.3 }
 	},
 	"medic": {
 		"name": "Field Medic", "model": "medic", "unlock": { "stat": "cities_freed", "at": 2, "text": "free 2 cities" },
@@ -33,6 +35,7 @@
 		"primary": { "name": "Dart gun", "damage": 7, "shots_per_second": 5, "range": 60 },
 		"secondary": { "name": "Heal canister", "kind": "heal_canister", "cooldown": 9.0, "heal": 35, "radius": 5.0, "fuse": 0.6, "throw": 14.0 },
 		"special": { "name": "Revive pulse", "kind": "revive_pulse", "cooldown": 40.0, "radius": 8.0, "revive_fraction": 0.4, "heal": 20 },
-		"dodge": { "distance": 6.0, "seconds": 0.22, "cooldown": 4.0, "iframes": 0.3 }
+		"ult": {"name": "Toxin cloud", "kind": "toxin_cloud", "cooldown": 40.0, "damage": 14, "radius": 5.5, "ticks": 8, "throw": 14.0},
+    "dodge": { "distance": 6.0, "seconds": 0.22, "cooldown": 4.0, "iframes": 0.3 }
 	}
 }

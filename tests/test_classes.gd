@@ -167,3 +167,31 @@ func test_medic_heals_and_revives() -> void:
 		await _tap(host, "special")
 		check(not c.downed and c.hp > 0.0, "revive pulse brings them back")
 	await _finish()
+
+
+func test_ultimate_volley_hits_nearby_enemies() -> void:
+	var o: PlayerInput = PlayerInput.from_array((func() -> PlayerInput:
+		var i := PlayerInput.new()
+		i.ult = true
+		return i).call().to_array())
+	check(o.ult and not o.dodge, "ultimate flag survives the network")
+	var s: RefCounted = _env()
+	if await s._setup():
+		var host: Node = s._host_match()
+		var client: Node = s._client_match()
+		host.session._set_phase("intermission", 9999.0)
+		var p: Node3D = s._player(host, 1)
+		p.position = host.city.player_spawn(0)
+		await s._frames(5)
+		var list: Array = []
+		for i: int in 3:
+			var e: Node = host.enemies.spawn("grunt", "", Vector3.ZERO, 9999.0)
+			e.global_position = p.global_position + Vector3(4.0 + i * 3.0, 0, 2.0)
+			list.append(e)
+		await _tap(host, "ult")
+		check_eq(host.kit.bombs.size(), 3, "one strike per nearby enemy")
+		check(await s._wait(func() -> bool: return client.kit.st(1)["ult"] > 0.0), "client sees the ultimate cooldown")
+		check(await s._wait(func() -> bool: return host.kit.bombs.is_empty(), 120), "strikes never landed")
+		for e: Node in list:
+			check(not e.active or e.hp < e.max_hp, "a strike missed an enemy")
+	await _finish()

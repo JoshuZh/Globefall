@@ -114,5 +114,6 @@ func read_input() -> PlayerInput:
 	input.secondary = aiming and Input.is_action_pressed("secondary")
 	input.special = aiming and Input.is_action_pressed("special")
 	input.dodge = aiming and Input.is_action_pressed("dodge")
+	input.ult = aiming and Input.is_action_pressed("ult")
 	input.ready = Input.is_action_pressed("ready_up")
 	return input

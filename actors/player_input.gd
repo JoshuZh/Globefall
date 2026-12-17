@@ -18,10 +18,11 @@ var crouch: bool = false  # C / Ctrl: crouch; while sprinting, slide
 var secondary: bool = false  # RMB: class secondary (M8)
 var special: bool = false  # F: class special
 var dodge: bool = false  # V: dodge
+var ult: bool = false  # R: class ultimate
 
 
 func to_array() -> Array:
-	var flags: int = int(jump) | (int(sprint) << 1) | (int(fire) << 2) | (int(interact) << 3) | (int(use_item) << 4) | (int(ready) << 5) | (int(crouch) << 6) | (int(secondary) << 7) | (int(special) << 8) | (int(dodge) << 9)
+	var flags: int = int(jump) | (int(sprint) << 1) | (int(fire) << 2) | (int(interact) << 3) | (int(use_item) << 4) | (int(ready) << 5) | (int(crouch) << 6) | (int(secondary) << 7) | (int(special) << 8) | (int(dodge) << 9) | (int(ult) << 10)
 	return [move.x, move.y, yaw, pitch, flags]
 
 
@@ -50,4 +51,5 @@ static func from_array(data: Variant) -> PlayerInput:
 	input.secondary = flags & 128 != 0
 	input.special = flags & 256 != 0
 	input.dodge = flags & 512 != 0
+	input.ult = flags & 1024 != 0
 	return input
