@@ -11,3 +11,5 @@
 - Rival tour group that races you to the ruler.
 - Plane upgrades bought with leftover cash.
 - Regional radio stations in vehicles.
+
+- Shooters looking for cover (M5A asked for it; they only hold range for now).

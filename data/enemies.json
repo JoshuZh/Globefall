@@ -10,7 +10,13 @@
 	},
 	"brute": {
 		"model": "brute", "hp": 160, "speed": 2.6, "damage": 22, "xp": 20, "cost": 4, "cash": 10,
-		"attack": "slam", "range": 2.8, "reach": 3.2, "windup": 1.2, "recover": 1.6, "radius": 0.8
+		"attack": "slam", "range": 2.8, "reach": 3.2, "windup": 1.2, "recover": 1.6, "radius": 0.8, "charge_mult": 1.7
+	},
+	"awareness": {
+		"_note": "M5A: enemies patrol until they see (sight m, cone_deg either side of facing) or hear (hear m, gunshots within noise_radius) a player. Crouching cuts sight to crouch_sight and makes you silent. They give up after lose_after s unseen, or past leash m from home. hunt_after: unaware groups come looking after this many s.",
+		"sight": 30.0, "hear": 8.0, "cone_deg": 70.0, "crouch_sight": 0.6, "alert_time": 0.6,
+		"lose_after": 8.0, "leash": 70.0, "patrol_radius": 12.0, "patrol_speed": 0.45,
+		"shout_radius": 15.0, "noise_radius": 25.0, "hunt_after": 45.0
 	},
 	"elite_modifiers": {
 		"armoured": { "hp_mult": 1.6, "xp_mult": 2.0, "scale": 1.2 }

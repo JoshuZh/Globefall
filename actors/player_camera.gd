@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 ## Pulls the camera in front of any wall between the player and the camera.
 func _clear_of_walls(me: Node3D, wanted: Vector3) -> Vector3:
 	var eye: Vector3 = me.global_position + Aim.EYE
-	var query := PhysicsRayQueryParameters3D.create(eye, wanted, 1)
+	var query := PhysicsRayQueryParameters3D.create(eye, wanted, 1 | 8)  # 8: the boss
 	if me is CollisionObject3D:
 		query.exclude = [(me as CollisionObject3D).get_rid()]
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
@@ -64,6 +64,7 @@ func read_input() -> PlayerInput:
 	input.pitch = pitch
 	input.jump = Input.is_action_pressed("jump")
 	input.sprint = Input.is_action_pressed("sprint")
+	input.crouch = Input.is_action_pressed("crouch")
 	var aiming: bool = not ui_open and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Input.get_connected_joypads().size() > 0)
 	input.fire = aiming and Input.is_action_pressed("fire")
 	input.interact = Input.is_action_pressed("interact")

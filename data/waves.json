@@ -6,6 +6,7 @@
 		  "elite": { "type": "brute", "modifier": "armoured" } }
 	],
 	"spawn_interval": 1.1,
+	"director": { "_note": "M5A: groups spawn on the navmesh near a random player, never in the safe zone or within min_gap m of anyone", "min_gap": 20.0, "near": 25.0, "far": 60.0, "group_min": 3, "group_max": 5, "group_interval": 5.0, "spread": 3.0 },
 	"spawn_warning": 1.0,
 	"first_intermission": 8.0,
 	"intermission": 30.0,

@@ -10,6 +10,8 @@ const BLADE_MODEL := preload("res://assets/models/blade.glb")
 const Toon := preload("res://core/toon.gd")
 const RigAnim := preload("res://actors/rig_anim.gd")
 const Progression := preload("res://run/progression.gd")
+const Aim := preload("res://combat/aim.gd")
+const Moves := preload("res://actors/player_moves.gd")
 const COLORS: Array[Color] = [Color(0.95, 0.55, 0.15), Color(0.2, 0.6, 0.95), Color(0.4, 0.85, 0.35), Color(0.85, 0.35, 0.8)]
 
 var peer_id: int = 1
@@ -40,6 +42,14 @@ var heat: float = 0.0  # weather: gun heat 0..100 (combat/heat.gd)
 var jam: float = 0.0  # seconds left jammed
 var since_shot: float = 0.0
 var posing: bool = false  # liberation and photocard pose
+var crouching: bool = false  # synced; actors/player_moves.gd
+var sliding: bool = false
+var slide_t: float = 0.0
+var slide_cd: float = 0.0
+var slide_dir: Vector3 = Vector3.FORWARD
+var aiming: bool = false  # fired in the last 0.6 s: gun arm up
+var _stats: Dictionary = {}
+var _shape: CollisionShape3D
 var _jumps_left: int = 0
 var _jump_held: bool = false
 var _target_pos: Vector3 = Vector3.ZERO
@@ -52,6 +62,7 @@ var _blades: Array[Node3D] = []
 
 func setup(id: int, stats: Dictionary, color_index: int, level_rules: Dictionary = {}) -> void:
 	peer_id = id
+	_stats = stats
 	name = str(id)
 	base_hp = float(stats.get("max_hp", base_hp))
 	max_hp = base_hp
@@ -107,9 +118,10 @@ func simulate(input: PlayerInput, delta: float) -> void:
 		yaw = input.yaw
 	rotation.y = yaw
 	var dir: Vector3 = Basis(Vector3.UP, yaw) * Vector3(input.move.x, 0.0, -input.move.y) if can_act else Vector3.ZERO
-	var move_speed: float = speed * (sprint_multiplier if input.sprint else 1.0)
-	velocity.x = dir.x * move_speed
-	velocity.z = dir.z * move_speed
+	var flat: Vector3 = Moves.step(self, input, dir, delta, _stats) if can_act else Vector3.ZERO
+	velocity.x = flat.x
+	velocity.z = flat.z
+	aiming = since_shot < 0.6
 	var pressed: bool = input.jump and not _jump_held
 	_jump_held = input.jump
 	if is_on_floor():
@@ -198,6 +210,9 @@ func apply_remote(s: Dictionary) -> void:
 	heat = s["heat"]
 	jam = s["jam"]
 	posing = s["posing"]
+	crouching = s.get("crouching", false)
+	sliding = s.get("sliding", false)
+	aiming = s.get("aiming", false)
 	if not _has_target:
 		position = _target_pos
 		_has_target = true
@@ -210,6 +225,12 @@ func _process(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, yaw, t)
 	visible = not dead
 	_update_blades()
+	Moves.fit_hitbox(_shape, crouching or sliding)
+	var anim: Node = _model.get_node("Anim")
+	anim.set("crouch", 1.0 if crouching else 0.0)
+	anim.set("slide", 1.0 if sliding else 0.0)
+	anim.set("aim", 1.0 if aiming else 0.0)
+	anim.set("pitch", pitch)
 	_model.get_node("Anim").set("action", 0.6 + 0.4 * sin(Time.get_ticks_msec() / 150.0) if posing else 0.0)
 	_model.rotation.x = -1.35 if downed else 0.0
 	_model.position.y = 0.35 if downed else 0.0
@@ -240,6 +261,7 @@ func _update_blades() -> void:
 
 func _build_model(color: Color) -> void:
 	var shape := CollisionShape3D.new()
+	_shape = shape
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.4
 	capsule.height = 1.8
@@ -262,3 +284,14 @@ func _build_model(color: Color) -> void:
 	_tag.modulate = color
 	_tag.outline_modulate = Color(0.08, 0.06, 0.12)
 	add_child(_tag)
+
+
+## Where shots leave the gun: the right shoulder plus the gun's length
+## towards the aim point (the Muzzle marker's rest distance in the model).
+func muzzle_point(aim_point: Vector3) -> Vector3:
+	var arm: Node3D = _model.find_child("arm_R", true, false)
+	var muzzle: Node3D = _model.find_child("Muzzle", true, false)
+	if arm == null or muzzle == null:
+		return global_position + Aim.EYE
+	var length: float = (muzzle.global_position - arm.global_position).length()
+	return arm.global_position + (aim_point - arm.global_position).normalized() * length

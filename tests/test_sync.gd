@@ -66,8 +66,8 @@ func _client_match() -> Node:
 	return _client_vp.get_node("Match")
 
 
-func _wait(condition: Callable) -> bool:
-	for i: int in TIMEOUT_FRAMES:
+func _wait(condition: Callable, frames: int = TIMEOUT_FRAMES) -> bool:
+	for i: int in frames:
 		if condition.call():
 			return true
 		await tree.physics_frame
@@ -104,7 +104,7 @@ func test_client_movement_syncs() -> void:
 		var moved: float = _player(_host_match(), cid).position.x - start.x
 		check(moved > 2.0, "host saw client move only %.2f m" % moved)
 		check(await _wait(func() -> bool: return _positions_match(0.05)), "positions differ after settling")
-		check(_player(_host_match(), 1).position.distance_to(_host_match().SPAWNS[0]) < 0.2, "idle host drifted")
+		check(_player(_host_match(), 1).position.distance_to(_host_match().city.player_spawn(0)) < 0.2, "idle host drifted")
 	await _teardown()
 
 
@@ -154,8 +154,8 @@ func test_fallen_player_respawns() -> void:
 	vp.add_child(arena)
 	arena.input_override = PlayerInput.new()
 	var p: Node3D = arena.players.get_node("1")
-	p.position = Vector3(60, 0, 0)  # off the floor (90 m square)
-	var ok: bool = await _wait(func() -> bool: return p.position.distance_to(arena.SPAWNS[0]) < 0.5)
+	p.position = Vector3(120, 0, 0)  # off the map (170 m square)
+	var ok: bool = await _wait(func() -> bool: return p.position.distance_to(arena.city.player_spawn(0)) < 0.5)
 	check(ok, "fallen player not respawned (y=%.1f)" % p.position.y)
 	tree.set_multiplayer(null, vp.get_path())
 	vp.queue_free()

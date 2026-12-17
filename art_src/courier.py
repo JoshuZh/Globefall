@@ -65,6 +65,7 @@ def build():
             arm.tube(0.19, 0.23, 0.55, "metal", (0, -0.65, 0.05), segs=6)
             arm.tube(0.25, 0.25, 0.09, "brass", (0, -0.9, 0.05), segs=6)
             arm.tube(0.16, 0.16, 0.02, "glow", (0, -0.96, 0.05), segs=6, glow=True)
+            arm.joint("Muzzle", (0, -1.0, 0.05))  # empty: shots and the flash start here
             arm.box(0.16, 0.3, 0.14, "cloak", (0.2, -0.58, 0.05))
 
     # Pigeon sidekick on the sign shoulder.

@@ -3,10 +3,12 @@ extends CharacterBody3D
 ## step(); clients are replicas fed by snapshots. Every attack has a
 ## visible wind-up telegraph that clients draw from the same state.
 
-enum State { CHASE, WINDUP, RECOVER }
+enum State { CHASE, WINDUP, RECOVER, PATROL, IDLE, ALERT, SEARCH }
 
 const Toon := preload("res://core/toon.gd")
 const RigAnim := preload("res://actors/rig_anim.gd")
+const Brain := preload("res://actors/enemy_brain.gd")
+const Telegraph := preload("res://actors/enemy_telegraph.gd")
 const GRAVITY: float = 20.0
 const SEPARATION: float = 1.4
 const SMOOTHING: float = 12.0
@@ -35,6 +37,22 @@ var _strafe: float = 1.0
 var burn_dps: float = 0.0
 var burn_t: float = 0.0
 var burn_owner: int = 0
+# Awareness and travel (actors/enemy_brain.gd), host only.
+var home: Vector3 = Vector3.ZERO
+var last_seen: Vector3 = Vector3.ZERO
+var lost_t: float = 0.0
+var look_t: float = 0.0
+var unaware_t: float = 0.0
+var idle_t: float = 0.0
+var patrol_to: Vector3 = Vector3.ZERO
+var hunting_civilian: bool = false
+var just_alerted: bool = false
+var path: PackedVector3Array = PackedVector3Array()
+var path_i: int = 0
+var path_goal: Vector3 = Vector3.INF
+var repath_t: float = 0.0
+var rng := RandomNumberGenerator.new()
+var _mark: Label3D
 
 
 func setup(p_type: String, p_stats: Dictionary) -> void:
@@ -64,6 +82,15 @@ func setup(p_type: String, p_stats: Dictionary) -> void:
 	_telegraph.material_override = mat
 	_telegraph.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_telegraph)
+	_mark = Label3D.new()
+	_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_mark.font_size = 64
+	_mark.pixel_size = 0.014
+	_mark.no_depth_test = true
+	_mark.outline_size = 12
+	_mark.modulate = Color(1.0, 0.85, 0.2)
+	_mark.position.y = {"brute": 3.3, "shooter": 2.9}.get(type, 2.6)
+	add_child(_mark)
 	deactivate()
 
 
@@ -73,9 +100,20 @@ func activate(p_id: int, pos: Vector3, p_hp: float, p_elite: String, elite_scale
 	elite = p_elite
 	max_hp = p_hp
 	hp = p_hp
-	state = State.CHASE
+	state = State.IDLE
 	state_t = 0.0
 	velocity = Vector3.ZERO
+	home = pos
+	patrol_to = pos
+	idle_t = 0.5
+	lost_t = 0.0
+	unaware_t = 0.0
+	look_t = 0.0
+	target = null
+	hunting_civilian = false
+	path = PackedVector3Array()
+	path_goal = Vector3.INF
+	rng.seed = p_id * 7919
 	global_position = pos
 	_target_pos = pos
 	_scale = elite_scale
@@ -114,18 +152,48 @@ func windup_progress() -> float:
 	return clampf(state_t / float(stats.get("windup", 1.0)), 0.0, 1.0) if state == State.WINDUP else 0.0
 
 
-## Host AI tick. Returns true on the frame the attack lands.
-func step(delta: float, others: Array) -> bool:
+## Host AI tick. ctx: {standing, space, nav}. Returns true on the frame the attack lands.
+func step(delta: float, others: Array, ctx: Dictionary = {}) -> bool:
 	state_t += delta
 	var struck: bool = false
 	var move := Vector3.ZERO
+	var pace: float = 1.0
+	var standing: Array = ctx.get("standing", [])
+	var nav: RID = ctx.get("nav", RID())
+	var seen: Node3D = null
+	look_t -= delta
+	if look_t <= 0.0 and state != State.WINDUP and state != State.RECOVER:
+		look_t = float(Brain.cfg["look_every"])
+		seen = Brain.look(self, standing, ctx.get("space"))
 	match state:
-		State.CHASE:
-			move = _chase_move()
-			if target != null and state_t > 0.2 and _in_attack_range():
+		State.PATROL, State.IDLE:
+			unaware_t += delta
+			if seen != null:
+				alert(seen)
+			elif unaware_t >= float(Brain.cfg["hunt_after"]) and not standing.is_empty():
+				alert(Brain.nearest(self, standing))  # the wave hunts you down eventually
+			elif state == State.PATROL:
+				move = Brain.travel(self, patrol_to, nav, delta)
+				pace = float(Brain.cfg["patrol_speed"])
+				if _flat_distance(patrol_to) < 1.0 or state_t > 12.0:
+					idle_t = rng.randf_range(float(Brain.cfg["idle_min"]), float(Brain.cfg["idle_max"]))
+					_set_state(State.IDLE)
+			elif state_t >= idle_t:
+				patrol_to = Brain.patrol_point(self, nav)
+				_set_state(State.PATROL)
+		State.ALERT:
+			if target != null:
+				yaw = _yaw_to(target.global_position)
+			if state_t >= float(Brain.cfg["alert_time"]):
+				_set_state(State.CHASE)
+		State.CHASE, State.SEARCH:
+			move = Brain.hunt(self, delta, seen, standing, nav)
+			if state == State.CHASE and target != null and lost_t < 0.3 and state_t > 0.2 and _in_attack_range():
 				aim_point = target.global_position + Vector3(0, 1.0, 0)
-				yaw = atan2(-(aim_point.x - global_position.x), -(aim_point.z - global_position.z))
+				yaw = _yaw_to(aim_point)
 				_set_state(State.WINDUP)
+			elif state == State.CHASE and stats.get("attack") == "slam" and lost_t < 0.3 and target != null and _flat_distance(target.global_position) < 15.0:
+				pace = float(stats.get("charge_mult", 1.0))  # Brutes charge
 		State.WINDUP:
 			if state_t >= float(stats.get("windup", 1.0)):
 				struck = true
@@ -133,12 +201,12 @@ func step(delta: float, others: Array) -> bool:
 		State.RECOVER:
 			if state_t >= float(stats.get("recover", 1.0)):
 				_set_state(State.CHASE)
-	move += _separation(others)
+	move = move * pace + _separation(others)
 	var speed: float = float(stats.get("speed", 4.0))
 	velocity.x = move.x * speed
 	velocity.z = move.z * speed
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
-	if state == State.CHASE and Vector2(move.x, move.z).length() > 0.1:
+	if state in [State.CHASE, State.PATROL, State.SEARCH] and Vector2(move.x, move.z).length() > 0.1:
 		yaw = lerp_angle(yaw, atan2(-move.x, -move.z), minf(1.0, delta * 10.0))
 	rotation.y = yaw
 	move_and_slide()
@@ -149,6 +217,21 @@ func _set_state(s: State) -> void:
 	state = s
 	state_t = 0.0
 
+
+## Spotted, heard or told about `p`: shout, then chase.
+func alert(p: Node3D) -> void:
+	if p == null or state in [State.CHASE, State.ALERT, State.WINDUP, State.RECOVER]:
+		return
+	target = p
+	last_seen = p.global_position
+	lost_t = 0.0
+	just_alerted = true
+	_set_state(State.ALERT)
+
+
+
+func _yaw_to(p: Vector3) -> float:
+	return atan2(-(p.x - global_position.x), -(p.z - global_position.z))
 
 func _in_attack_range() -> bool:
 	var d: float = _flat_distance(target.global_position)
@@ -215,40 +298,6 @@ func _process(delta: float) -> void:
 	_flash = maxf(0.0, _flash - delta)
 	_model.scale = Vector3.ONE * _scale * (1.08 if _flash > 0.0 else 1.0)
 	_rig.set("action", windup_progress())
-	_update_telegraph()
+	Telegraph.update(_telegraph, stats, windup_progress())
+	_mark.text = {State.ALERT: "!", State.SEARCH: "?"}.get(state, "")
 
-
-func _update_telegraph() -> void:
-	var p: float = windup_progress()
-	_telegraph.visible = p > 0.0
-	if p <= 0.0:
-		return
-	var reach: float = float(stats.get("reach", stats.get("range", 2.0)))
-	match str(stats.get("attack")):
-		"slam":
-			_telegraph.mesh = _disc(reach * (0.35 + 0.65 * p))
-			_telegraph.position = Vector3(0, 0.05, 0)
-		"melee":
-			_telegraph.mesh = _disc(reach * 0.55)
-			_telegraph.position = Vector3(0, 0.05, -reach * 0.5)
-		"ranged":
-			var box := BoxMesh.new()
-			var length: float = float(stats.get("range", 12.0))
-			box.size = Vector3(0.06 + 0.08 * p, 0.06, length)
-			_telegraph.mesh = box
-			_telegraph.position = Vector3(0, 1.3, -length * 0.5)
-
-
-static var _discs: Dictionary = {}
-
-
-static func _disc(radius: float) -> Mesh:
-	var key: int = int(radius * 20.0)
-	if not _discs.has(key):
-		var c := CylinderMesh.new()
-		c.top_radius = key / 20.0
-		c.bottom_radius = key / 20.0
-		c.height = 0.04
-		c.radial_segments = 16
-		_discs[key] = c
-	return _discs[key]

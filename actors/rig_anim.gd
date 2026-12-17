@@ -6,6 +6,15 @@ extends Node
 @export var run_speed: float = 7.0
 ## 0..1 attack wind-up: raises both arms (telegraph pose).
 var action: float = 0.0
+## Player poses (M5A), 0..1 targets that blend smoothly.
+var crouch: float = 0.0
+var slide: float = 0.0
+var aim: float = 0.0  # gun arm points where you shoot
+var pitch: float = 0.0
+var _crouch: float = 0.0
+var _slide: float = 0.0
+var _aim: float = 0.0
+var _kick: float = 0.0
 
 var _joints: Dictionary = {}
 var _rest: Dictionary = {}
@@ -34,17 +43,35 @@ func _process(delta: float) -> void:
 	moved.y = 0.0
 	_speed = lerpf(_speed, moved.length() / delta, minf(1.0, delta * 10.0))
 	var run: float = clampf(_speed / run_speed, 0.0, 1.0)
+	var sprint: float = clampf((_speed / run_speed - 1.0) / 0.4, 0.0, 1.0)
+	var k: float = minf(1.0, delta * 12.0)
+	_crouch = lerpf(_crouch, crouch, k)
+	_slide = lerpf(_slide, slide, k)
+	_aim = lerpf(_aim, aim, minf(1.0, delta * 18.0))
+	_kick = maxf(0.0, _kick - delta * 6.0)
 	_time += delta
-	_phase += delta * lerpf(2.4, 10.0, run)
-	var swing: float = sin(_phase) * run
-	_pose("hip_L", Vector3(swing * 0.8, 0, 0), Vector3.ZERO)
-	_pose("hip_R", Vector3(-swing * 0.8, 0, 0), Vector3.ZERO)
+	# Stride: slower and longer when walking, quick when sprinting; a slide freezes it.
+	_phase += delta * lerpf(2.4, 10.0 + 2.5 * sprint, run) * (1.0 - _slide)
+	var swing: float = sin(_phase) * run * lerpf(1.0, 0.45, _crouch) * (1.0 - _slide)
+	var bend: float = 0.9 * _crouch
+	_pose("hip_L", Vector3(swing * 0.8 + bend + 1.25 * _slide, 0, 0), Vector3.ZERO)
+	_pose("hip_R", Vector3(-swing * 0.8 + bend + 0.35 * _slide, 0, 0), Vector3.ZERO)
 	var raise: float = 2.2 * action  # +X swings a hanging arm forward and up (models face -Z)
-	_pose("arm_L", Vector3(-swing * 0.9 + raise, 0, 0), Vector3.ZERO)
-	_pose("arm_R", Vector3(swing * 0.9 + sin(_time * 2.4) * 0.05 * (1.0 - run) + raise, 0, 0), Vector3.ZERO)
-	var bob: float = lerpf(0.012 + sin(_time * 2.4) * 0.012, 0.05 + sin(_phase * 2.0) * 0.04, run)
-	_pose("body", Vector3(-0.16 * run, 0, 0), Vector3(0, bob * 0.75, 0))
+	_pose("arm_L", Vector3(-swing * 0.9 + raise + 0.6 * _slide, 0, -0.5 * _slide), Vector3.ZERO)
+	var idle_arm: float = swing * 0.9 + sin(_time * 2.4) * 0.05 * (1.0 - run) + raise
+	var aimed: float = PI * 0.5 + pitch + 0.35 * _kick
+	_pose("arm_R", Vector3(lerpf(idle_arm, aimed, _aim), 0, 0), Vector3.ZERO)
+	var bob: float = lerpf(0.012 + sin(_time * 2.4) * 0.012, 0.05 + sin(_phase * 2.0) * 0.04, run) * (1.0 - _slide)
+	var lean: float = -0.16 * run - 0.18 * sprint + 0.12 * _kick
+	var sway: float = cos(_phase) * 0.06 * run * (1.0 - _slide)
+	var drop: float = -0.45 * _crouch - 0.7 * _slide
+	_pose("body", Vector3(lerpf(lean - 0.25 * _crouch, 0.55, _slide), 0, sway), Vector3(0, bob * 0.75 + drop, 0))
 	_pose("flag", Vector3(0, sin(_time * 5.0) * 0.4, 0), Vector3.ZERO)
+
+
+## A shot: the gun arm and body jolt back for a moment.
+func kick() -> void:
+	_kick = 1.0
 
 
 func _pose(joint_name: String, rot: Vector3, offset: Vector3) -> void:

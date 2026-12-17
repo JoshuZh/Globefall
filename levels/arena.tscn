@@ -7,9 +7,6 @@
 [ext_resource type="Shader" path="res://assets/shaders/sky.gdshader" id="5"]
 [ext_resource type="Script" path="res://core/post_fx.gd" id="6"]
 [ext_resource type="Script" path="res://run/projectiles.gd" id="7"]
-[ext_resource type="PackedScene" path="res://assets/models/shophouse.glb" id="8"]
-[ext_resource type="PackedScene" path="res://assets/models/apartment.glb" id="9"]
-[ext_resource type="PackedScene" path="res://assets/models/ministry.glb" id="10"]
 [ext_resource type="Script" path="res://run/wave_session.gd" id="11"]
 [ext_resource type="Script" path="res://ui/doom_sky.gd" id="12"]
 [ext_resource type="Script" path="res://run/economy.gd" id="13"]
@@ -39,35 +36,6 @@ fog_light_color = Color(0.54, 0.36, 0.52, 1)
 fog_density = 0.006
 fog_sky_affect = 0.0
 
-[sub_resource type="StandardMaterial3D" id="floor_mat"]
-albedo_color = Color(0.29, 0.27, 0.33, 1)
-
-[sub_resource type="BoxMesh" id="floor_mesh"]
-material = SubResource("floor_mat")
-size = Vector3(90, 0.2, 90)
-
-[sub_resource type="BoxShape3D" id="floor_shape"]
-size = Vector3(90, 0.2, 90)
-
-[sub_resource type="StandardMaterial3D" id="cover_mat"]
-albedo_color = Color(0.55, 0.54, 0.58, 1)
-
-[sub_resource type="BoxMesh" id="cover_mesh"]
-material = SubResource("cover_mat")
-size = Vector3(3, 1.2, 1)
-
-[sub_resource type="BoxShape3D" id="cover_shape"]
-size = Vector3(3, 1.2, 1)
-
-[sub_resource type="BoxShape3D" id="shop_shape"]
-size = Vector3(6, 6.7, 5)
-
-[sub_resource type="BoxShape3D" id="apt_shape"]
-size = Vector3(7, 15, 6)
-
-[sub_resource type="BoxShape3D" id="ministry_shape"]
-size = Vector3(10, 9.5, 9)
-
 [node name="Match" type="Node3D"]
 script = ExtResource("1")
 
@@ -84,69 +52,6 @@ directional_shadow_max_distance = 60.0
 transform = Transform3D(-0.707, 0.354, -0.612, 0, 0.866, 0.5, 0.707, 0.354, -0.612, 0, 10, 0)
 light_color = Color(0.33, 0.88, 0.82, 1)
 light_energy = 0.45
-
-[node name="Floor" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="Floor"]
-mesh = SubResource("floor_mesh")
-
-[node name="Shape" type="CollisionShape3D" parent="Floor"]
-shape = SubResource("floor_shape")
-
-[node name="CoverA" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.6, -3)
-
-[node name="Mesh" type="MeshInstance3D" parent="CoverA"]
-mesh = SubResource("cover_mesh")
-
-[node name="Shape" type="CollisionShape3D" parent="CoverA"]
-shape = SubResource("cover_shape")
-
-[node name="CoverB" type="StaticBody3D" parent="."]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 7, 0.6, 0)
-
-[node name="Mesh" type="MeshInstance3D" parent="CoverB"]
-mesh = SubResource("cover_mesh")
-
-[node name="Shape" type="CollisionShape3D" parent="CoverB"]
-shape = SubResource("cover_shape")
-
-[node name="Ministry" type="StaticBody3D" parent="."]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -17)
-
-[node name="Model" parent="Ministry" instance=ExtResource("10")]
-
-[node name="Shape" type="CollisionShape3D" parent="Ministry"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.75, 0)
-shape = SubResource("ministry_shape")
-
-[node name="ShopWest" type="StaticBody3D" parent="."]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -17, 0, -4)
-
-[node name="Model" parent="ShopWest" instance=ExtResource("8")]
-
-[node name="Shape" type="CollisionShape3D" parent="ShopWest"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.35, 0)
-shape = SubResource("shop_shape")
-
-[node name="ShopEast" type="StaticBody3D" parent="."]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 17, 0, 6)
-
-[node name="Model" parent="ShopEast" instance=ExtResource("8")]
-
-[node name="Shape" type="CollisionShape3D" parent="ShopEast"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.35, 0)
-shape = SubResource("shop_shape")
-
-[node name="Apartment" type="StaticBody3D" parent="."]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 16, 0, -12)
-
-[node name="Model" parent="Apartment" instance=ExtResource("9")]
-
-[node name="Shape" type="CollisionShape3D" parent="Apartment"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, 0)
-shape = SubResource("apt_shape")
 
 [node name="Enemies" type="Node3D" parent="."]
 script = ExtResource("2")
