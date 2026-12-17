@@ -125,6 +125,13 @@
     "problems": [],
     "tris": 124
   },
+  "medic": {
+    "floating": [],
+    "kind": "player",
+    "parts": 33,
+    "problems": [],
+    "tris": 624
+  },
   "ministry": {
     "floating": [],
     "kind": "building",

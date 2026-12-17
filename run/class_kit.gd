@@ -2,7 +2,8 @@ extends Node
 ## Class abilities (M8): secondary (RMB), special (F) and dodge (V), with
 ## cooldowns, from the player's class data (data/classes.json). Host
 ## simulates; clients draw parcels and read cooldowns from encode().
-## Kinds so far: parcel_bomb, ground_slam (secondary); sprint_burst, rage (special).
+## Kinds so far: parcel_bomb, ground_slam, heal_canister (secondary);
+## sprint_burst, rage, revive_pulse (special). Medic heal_aura passive.
 
 const Effects := preload("res://run/kit_effects.gd")
 const Modifiers := preload("res://run/modifiers.gd")
@@ -84,6 +85,8 @@ func _secondary(p: Node3D, d: Dictionary) -> void:
 	match str(d.get("kind", "")):
 		"parcel_bomb":
 			bombs.append([Effects.throw_point(p, float(d.get("throw", 16.0))), float(d.get("fuse", 1.0)), p.peer_id, float(d.get("damage", 40)), float(d.get("radius", 4.0))])
+		"heal_canister":
+			bombs.append([Effects.throw_point(p, float(d.get("throw", 14.0))), float(d.get("fuse", 0.6)), p.peer_id, -float(d.get("heal", 35)), float(d.get("radius", 5.0))])  # negative: heals
 		"ground_slam":
 			blast(p.global_position, float(d.get("radius", 5.0)), float(d.get("damage", 45)) * p.damage_mult(), p.peer_id)
 
@@ -94,6 +97,9 @@ func _special(p: Node3D, d: Dictionary) -> void:
 			st(p.peer_id)["buff"] = float(d.get("seconds", 4.0))
 			p.speed_mult = float(d.get("speed_mult", 1.6))
 			p.apply_items(p.items)
+		"revive_pulse":
+			Effects.heal_area(m, p.global_position, float(d.get("radius", 8.0)), float(d.get("heal", 20)), float(d.get("revive_fraction", 0.4)))
+			blasts.append([p.global_position, float(d.get("radius", 8.0)), 0.4])
 		"rage":
 			st(p.peer_id)["buff"] = float(d.get("seconds", 6.0))
 			p.damage_buff = float(d.get("damage_mult", 1.5))
@@ -101,6 +107,9 @@ func _special(p: Node3D, d: Dictionary) -> void:
 
 ## Host tick for things in the world (parcel fuses).
 func world_step(delta: float) -> void:
+	for p: Node3D in m.players.get_children():
+		if float(p._stats.get("heal_aura", 0.0)) > 0.0 and p.is_standing():
+			Effects.heal_area(m, p.global_position, float(p._stats.get("heal_radius", 6.0)), float(p._stats["heal_aura"]) * delta, 0.0, p)  # Medic passive
 	for bl: Array in blasts.duplicate():
 		bl[2] -= delta
 		if bl[2] <= 0.0:
@@ -109,7 +118,11 @@ func world_step(delta: float) -> void:
 		b[1] -= delta
 		if b[1] <= 0.0:
 			bombs.erase(b)
-			blast(b[0], b[4], b[3], b[2])
+			if b[3] < 0.0:
+				Effects.heal_area(m, b[0], b[4], -b[3], 0.0)
+				blasts.append([b[0], b[4], 0.4])
+			else:
+				blast(b[0], b[4], b[3], b[2])
 
 
 ## Host: damage everything in the radius and show the blast.

@@ -134,3 +134,36 @@ func test_boxer_picked_and_synced() -> void:
 		await _tap(host, "secondary")
 		check(not e2.active or e2.hp < hp2 - 40.0, "ground slam hits around you")
 	await _finish()
+
+
+func test_medic_heals_and_revives() -> void:
+	var s: RefCounted = _env()
+	if await s._setup():
+		var host: Node = s._host_match()
+		var cid: int = s._client_net.my_id()
+		host.session._set_phase("intermission", 9999.0)
+		await s._wait(func() -> bool: return host._class_sent)
+		await s._frames(10)
+		host.request_class("medic")
+		var p: Node3D = s._player(host, 1)
+		var c: Node3D = s._player(host, cid)
+		check_near(p.max_hp, 70.0, 0.01, "medic HP")
+		p.position = host.city.player_spawn(0)
+		c.position = p.position + Vector3(2, 0, 0)
+		c.hp = 20.0
+		await s._frames(60)
+		check(c.hp > 20.5 and c.hp < 23.5, "aura heals about 2 HP/s (got %.1f)" % c.hp)
+		var before: float = p.hp
+		p.hp = p.max_hp - 1.0
+		await s._frames(30)
+		check(p.hp <= p.max_hp - 0.99, "the aura does not heal the medic")
+		host.kit.bombs.append([c.global_position, 0.05, 1, -35.0, 5.0])
+		var h: float = c.hp
+		await s._frames(10)
+		check(c.hp >= minf(c.max_hp, h + 34.0), "heal canister heals 35")
+		c.take_damage(1000.0)
+		check(c.downed, "client downed")
+		host.kit.st(1)["spec"] = 0.0
+		await _tap(host, "special")
+		check(not c.downed and c.hp > 0.0, "revive pulse brings them back")
+	await _finish()

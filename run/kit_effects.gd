@@ -62,3 +62,16 @@ func draw_kit(bombs: Array, blasts: Array) -> void:
 			(_rings[i].mesh as CylinderMesh).top_radius = float(blasts[i][1]) * (0.4 + 0.6 * k)
 			(_rings[i].mesh as CylinderMesh).bottom_radius = (_rings[i].mesh as CylinderMesh).top_radius
 			_rings[i].global_position = blasts[i][0] + Vector3(0, 0.2, 0)
+
+
+## Host: heal standing players in the radius (not `skip`); revive the
+## downed ones at `revive_fraction` of their HP if it is above 0.
+static func heal_area(m: Node, at: Vector3, radius: float, amount: float, revive_fraction: float, skip: Node3D = null) -> void:
+	for p: Node3D in m.players.get_children():
+		if p == skip or p.dead or p.global_position.distance_to(at) > radius:
+			continue
+		if p.downed:
+			if revive_fraction > 0.0:
+				p.revive_up(revive_fraction)
+		else:
+			p.hp = minf(p.max_hp, p.hp + amount)

@@ -46,4 +46,43 @@ def boxer():
     return m
 
 
-ALL = [boxer]
+def medic():
+    """Field Medic: slim, long coat, an oversized supply backpack with
+    canisters (the gear) and a glowing teal plus. Dart gun on the right."""
+    m = Model("medic", scale=0.75, kind="player")
+    body = m.group("body")
+    _legs(body, "steel", "dark")
+    body.tube(0.2, 0.24, 0.26, "dark", (0, 1.18, 0))
+    body.tube(0.34, 0.22, 0.62, "cream", (0, 1.56, 0), segs=6)
+    body.tube(0.38, 0.3, 0.5, "cream", (0, 1.05, 0), segs=6)  # coat skirt
+    body.tube(0.24, 0.42, 0.28, "teal", (0, 1.88, 0), segs=7)
+    body.box(0.06, 0.5, 0.05, "teal", (0, 1.5, 0.27))
+    pack = body.joint("pack", (0, 1.7, -0.5))
+    pack.box(0.8, 1.0, 0.45, "olive", (0, 0, 0))
+    pack.box(0.86, 0.14, 0.5, "dark", (0, 0.42, 0))
+    pack.box(0.3, 0.08, 0.04, "glow", (0, 0.05, -0.24), glow=True)
+    pack.box(0.08, 0.3, 0.04, "glow", (0, 0.05, -0.24), glow=True)
+    for x in (-0.48, 0.48):
+        pack.tube(0.12, 0.12, 0.6, "metal", (x, -0.05, 0), segs=6)
+        pack.disc(0.12, "teal", (x, 0.26, 0))
+    head = body.joint("head", (0, 2.18, 0.03))
+    head.ball(0.27, "bone", (0, 0, 0), detail=1)
+    head.box(0.42, 0.12, 0.1, "dark", (0, 0.05, 0.22))  # goggles band
+    for x in (-0.1, 0.1):
+        head.disc(0.07, "teal", (x, 0.05, 0.28))
+    head.box(0.36, 0.16, 0.06, "cream", (0, -0.12, 0.24))  # mask
+    for side, s in (("L", -1), ("R", 1)):
+        arm = body.joint("arm_" + side, (s * 0.42, 1.8, 0), (0, 0, s * 0.14))
+        arm.tube(0.1, 0.08, 0.42, "cream", (0, -0.22, 0))
+        if s < 0:
+            arm.tube(0.08, 0.09, 0.32, "cream", (0, -0.56, 0))
+            arm.ball(0.1, "bone", (0, -0.78, 0))
+        else:
+            arm.tube(0.09, 0.1, 0.3, "cream", (0, -0.55, 0))
+            arm.box(0.14, 0.5, 0.16, "steel", (0, -0.8, 0.06))
+            arm.tube(0.03, 0.03, 0.3, "metal", (0, -1.1, 0.06))
+            arm.joint("Muzzle", (0, -1.25, 0.06))
+    return m
+
+
+ALL = [boxer, medic]

@@ -23,5 +23,16 @@
 		"secondary": { "name": "Ground slam", "kind": "ground_slam", "cooldown": 7.0, "damage": 45, "radius": 5.0 },
 		"special": { "name": "Rage", "kind": "rage", "cooldown": 20.0, "seconds": 6.0, "damage_mult": 1.5 },
 		"dodge": { "distance": 5.0, "seconds": 0.22, "cooldown": 4.0, "iframes": 0.3 }
+	},
+	"medic": {
+		"name": "Field Medic", "model": "medic", "unlock": { "stat": "cities_freed", "at": 2, "text": "free 2 cities" },
+		"max_hp": 70, "speed": 6.5, "sprint_multiplier": 1.4, "jump_velocity": 7.5,
+		"crouch_speed": 0.5, "slide_boost": 1.35, "slide_time": 0.8, "slide_cooldown": 0.5,
+		"heal_aura": 2.0, "heal_radius": 6.0,
+		"passive": "Slowly heals allies near you (2 HP/s within 6 m)",
+		"primary": { "name": "Dart gun", "damage": 7, "shots_per_second": 5, "range": 60 },
+		"secondary": { "name": "Heal canister", "kind": "heal_canister", "cooldown": 9.0, "heal": 35, "radius": 5.0, "fuse": 0.6, "throw": 14.0 },
+		"special": { "name": "Revive pulse", "kind": "revive_pulse", "cooldown": 40.0, "radius": 8.0, "revive_fraction": 0.4, "heal": 20 },
+		"dodge": { "distance": 6.0, "seconds": 0.22, "cooldown": 4.0, "iframes": 0.3 }
 	}
 }
