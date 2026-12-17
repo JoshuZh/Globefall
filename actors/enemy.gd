@@ -9,6 +9,7 @@ const Toon := preload("res://core/toon.gd")
 const RigAnim := preload("res://actors/rig_anim.gd")
 const Brain := preload("res://actors/enemy_brain.gd")
 const Telegraph := preload("res://actors/enemy_telegraph.gd")
+const Moves := preload("res://actors/enemy_moves.gd")
 const GRAVITY: float = 20.0
 const SEPARATION: float = 1.4
 const SMOOTHING: float = 12.0
@@ -55,6 +56,22 @@ var rng := RandomNumberGenerator.new()
 var cover_t: float = 0.0  # shooters: seconds left hiding (actors/enemy_brain.gd)
 var cover_at: Vector3 = Vector3.INF
 var _mark: Label3D
+# Attack moves (actors/enemy_moves.gd), host only.
+var attack_kind: String = "hit"  # hit, lunge or combo
+var lunge_cd: float = 0.0
+var dash_t: float = 0.0
+var dash_vel: Vector3 = Vector3.ZERO
+var hit_done: bool = false
+var burst_left: int = 0
+var burst_t: float = 0.0
+var wave_hit: Variant = null  # Dictionary of players the slam ring already hit
+var combo_left: int = 0
+var restart: bool = false
+var leap_cd: float = 0.0
+var stuck_t: float = 0.0
+var side_t: float = 0.0
+var sense_t: float = 0.0
+var _ring: MeshInstance3D
 var _capsule: CapsuleShape3D
 var _shape_node: CollisionShape3D
 var _base_radius: float = 0.45
@@ -92,6 +109,8 @@ func setup(p_type: String, p_stats: Dictionary) -> void:
 	_telegraph.material_override = mat
 	_telegraph.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_telegraph)
+	_ring = Telegraph.make_ring()
+	add_child(_ring)
 	_mark = Label3D.new()
 	_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_mark.font_size = 64
@@ -135,6 +154,16 @@ func activate(p_id: int, pos: Vector3, p_hp: float, p_elite: String, elite_scale
 	collision_layer = 0 if is_replica else 4
 	burn_t = 0.0
 	burn_dps = 0.0
+	attack_kind = "hit"
+	lunge_cd = rng.randf_range(0.5, 2.0)
+	dash_t = 0.0
+	burst_left = 0
+	wave_hit = null
+	combo_left = 0
+	restart = false
+	stuck_t = 0.0
+	side_t = 0.0
+	sense_t = 0.0
 	active = true
 	visible = true
 	set_physics_process(true)
@@ -146,6 +175,8 @@ func deactivate() -> void:
 	collision_layer = 0
 	target = null
 	_telegraph.visible = false
+	if _ring != null:
+		_ring.visible = false
 	set_physics_process(false)
 
 
@@ -170,6 +201,10 @@ func burn(dps: float, seconds: float, owner: int) -> void:
 	burn_dps = maxf(burn_dps if burn_t > 0.0 else 0.0, dps)
 	burn_t = seconds
 	burn_owner = owner
+
+
+func windup_time() -> float:
+	return float(stats.get("windup", 1.0)) * (0.6 if attack_kind == "combo" else 1.0)
 
 
 func windup_progress() -> float:
@@ -212,24 +247,38 @@ func step(delta: float, others: Array, ctx: Dictionary = {}) -> bool:
 				_set_state(State.CHASE)
 		State.CHASE, State.SEARCH:
 			move = Brain.hunt(self, delta, seen, standing, nav)
-			if state == State.CHASE and target != null and lost_t < 0.3 and state_t > 0.2 and cover_t <= 0.0 and _in_attack_range():
+			var go: bool = false
+			if state == State.CHASE and target != null and lost_t < 0.3 and state_t > 0.2 and cover_t <= 0.0:
+				go = _in_attack_range()
+				if go:
+					attack_kind = "hit"
+				else:
+					go = Moves.try_lunge(self)
+			if go:
 				aim_point = target.global_position + Vector3(0, 1.0, 0)
 				yaw = _yaw_to(aim_point)
 				_set_state(State.WINDUP)
 			elif state == State.CHASE and stats.get("attack") == "slam" and lost_t < 0.3 and target != null and _flat_distance(target.global_position) < 15.0:
 				pace = float(stats.get("charge_mult", 1.0))  # Brutes charge
 		State.WINDUP:
-			if state_t >= float(stats.get("windup", 1.0)):
-				struck = true
+			if state_t >= windup_time():
+				struck = Moves.release(self)
 				_set_state(State.RECOVER)
 		State.RECOVER:
-			if state_t >= float(stats.get("recover", 1.0)):
+			struck = Moves.recover(self, delta)
+			if restart:
+				restart = false
+				_set_state(State.WINDUP)
+			elif state_t >= float(stats.get("recover", 1.0)):
+				wave_hit = null
 				_set_state(State.CHASE)
-	move = move * pace + _separation(others)
+	lunge_cd = maxf(0.0, lunge_cd - delta)
+	move = Moves.unstick(self, move * pace + _separation(others), delta)
 	var speed: float = float(stats.get("speed", 4.0))
-	velocity.x = move.x * speed
-	velocity.z = move.z * speed
-	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
+	var flat: Vector3 = Moves.dash(self, move * speed, delta)
+	velocity.x = flat.x
+	velocity.z = flat.z
+	velocity.y = 0.0 if is_on_floor() and velocity.y <= 0.0 else velocity.y - GRAVITY * delta
 	if state in [State.CHASE, State.PATROL, State.SEARCH] and Vector2(move.x, move.z).length() > 0.1:
 		yaw = lerp_angle(yaw, atan2(-move.x, -move.z), minf(1.0, delta * 10.0))
 	rotation.y = yaw
@@ -279,6 +328,8 @@ func _chase_move() -> Vector3:
 		if d < float(stats.get("min_range", 6.0)):
 			return -dir
 		return dir.cross(Vector3.UP) * _strafe * 0.6
+	if d > 3.5:
+		dir = dir.rotated(Vector3.UP, _strafe * 0.4 * clampf((d - 3.5) / 6.0, 0.0, 1.0))  # fan out and surround
 	return dir if d > float(stats.get("range", 2.0)) * 0.8 else Vector3.ZERO
 
 
@@ -317,11 +368,12 @@ func _process(delta: float) -> void:
 		var t: float = minf(1.0, delta * SMOOTHING)
 		global_position = global_position.lerp(_target_pos, t)
 		rotation.y = lerp_angle(rotation.y, yaw, t)
-		if state == State.WINDUP:
+		if state == State.WINDUP or state == State.RECOVER:
 			state_t += delta
 	_flash = maxf(0.0, _flash - delta)
 	_model.scale = Vector3.ONE * _scale * (1.08 if _flash > 0.0 else 1.0)
 	_rig.set("action", windup_progress())
 	Telegraph.update(_telegraph, stats, windup_progress())
+	Telegraph.ring(_ring, Moves.wave_radius(stats, state_t) if state == State.RECOVER else 0.0)
 	_mark.text = {State.ALERT: "!", State.SEARCH: "?"}.get(state, "")
 

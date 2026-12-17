@@ -6,6 +6,7 @@ signal enemy_killed(type: String, elite: String, killer: int)
 
 const EnemyScript := preload("res://actors/enemy.gd")
 const Brain := preload("res://actors/enemy_brain.gd")
+const Moves := preload("res://actors/enemy_moves.gd")
 const TYPES: Array[String] = ["brute", "grunt", "shooter", "drone"]  # index = wire id (append only)
 const STRIDE: int = 11
 
@@ -77,6 +78,7 @@ func step(delta: float, standing: Array) -> void:
 			e.target = _nearest(e, hunted)  # Loud Boots: everyone who is fighting wants you
 		if e.step(delta, others, ctx):
 			_resolve(e, standing + civ)
+		Moves.shockwave(e, standing, hurt, float(e.stats.get("damage", 5)) * damage_mult)
 		if e.just_alerted:
 			e.just_alerted = false
 			shout(e, others)

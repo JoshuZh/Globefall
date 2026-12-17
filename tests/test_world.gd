@@ -94,6 +94,9 @@ func test_enemy_patrols_then_alerts_shouts_and_gives_up() -> void:
 		var me: Node3D = s._player(host, 1)
 		var cp: Node3D = s._player(host, s._client_net.my_id())
 		cp.position = host.city.player_spawn(1)
+		var saved: Dictionary = Brain.cfg.duplicate()
+		Brain.cfg["relentless"] = false  # the old patrol / give-up rules (waves use relentless)
+		Brain.cfg["hunt_after"] = 45.0
 		var home := Vector3(-40, 0.1, 32)
 		var e: Node = host.enemies.spawn("grunt", "", home, 9999.0)
 		var friend: Node = host.enemies.spawn("grunt", "", home + Vector3(8, 0, 0), 9999.0)
@@ -109,6 +112,24 @@ func test_enemy_patrols_then_alerts_shouts_and_gives_up() -> void:
 		me.position = host.city.player_spawn(0)
 		var gave_up: bool = await s._wait(func() -> bool: return e.state == e.State.PATROL or e.state == e.State.IDLE, 60 * 14)
 		check(gave_up, "never gave up the chase (state %d)" % e.state)
+		Brain.cfg.merge(saved, true)
+	await _finish()
+
+
+func test_relentless_enemies_hunt_you_down() -> void:
+	var s: RefCounted = _env()
+	if await s._setup():
+		var host: Node = await _quiet_host()
+		var me: Node3D = s._player(host, 1)
+		var cp: Node3D = s._player(host, s._client_net.my_id())
+		cp.position = me.position
+		check(bool(Brain.cfg["relentless"]), "waves are not relentless")
+		var e: Node = host.enemies.spawn("grunt", "", Vector3(-40, 0.1, 32), 9999.0)
+		var start: float = e.global_position.distance_to(me.global_position)
+		var came: bool = await s._wait(func() -> bool: return e.state == e.State.CHASE or e.state == e.State.SEARCH, 60 * 6)
+		check(came, "an unaware enemy never came looking (state %d)" % e.state)
+		await s._wait(func() -> bool: return false, 60 * 4)
+		check(e.global_position.distance_to(me.global_position) < start - 5.0, "it did not travel towards the player")
 	await _finish()
 
 
@@ -214,4 +235,25 @@ func test_shooter_takes_cover_when_hit() -> void:
 		g.target = me
 		host.enemies.hit(g, 5.0, 1)
 		check(g.cover_t <= 0.0, "grunts do not take cover")
+	await _finish()
+
+
+func test_grunts_lunge_and_brutes_send_a_ring() -> void:
+	var s: RefCounted = _env()
+	if await s._setup():
+		var host: Node = await _quiet_host()
+		var me: Node3D = s._player(host, 1)
+		var cp: Node3D = s._player(host, s._client_net.my_id())
+		cp.position = me.position + Vector3(0, 0, 40)
+		var e: Node = host.enemies.spawn("grunt", "", me.global_position + Vector3(0, 0, -6), 9999.0)
+		e.lunge_cd = 0.0
+		e.alert(me)
+		check(await s._wait(func() -> bool: return e.attack_kind == "lunge" and e.state == e.State.WINDUP, 90), "a grunt 6 m away did not wind up a lunge")
+		var hp0: float = me.hp
+		check(await s._wait(func() -> bool: return me.hp < hp0, 90), "the lunge never hit")
+		host.enemies.clear()
+		var b: Node = host.enemies.spawn("brute", "", me.global_position + Vector3(0, 0, -2.5), 9999.0)
+		b.alert(me)
+		check(await s._wait(func() -> bool: return b.state == b.State.RECOVER and b.wave_hit != null, 180), "the brute never slammed")
+		check(b.wave_hit != null, "no ring after the slam")
 	await _finish()

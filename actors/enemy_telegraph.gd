@@ -25,6 +25,33 @@ static func update(t: MeshInstance3D, stats: Dictionary, progress: float) -> voi
 			t.position = Vector3(0, 1.3, -length * 0.5)
 
 
+## The brute's shockwave ring (actors/enemy_moves.gd), radius 0 = hidden.
+static func make_ring() -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.9
+	torus.outer_radius = 1.0
+	torus.rings = 32
+	torus.ring_segments = 4
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.45, 0.15)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.45, 0.15)
+	mat.emission_energy_multiplier = 3.0
+	torus.material = mat
+	m.mesh = torus
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.top_level = true
+	m.visible = false
+	return m
+
+
+static func ring(m: MeshInstance3D, radius: float) -> void:
+	m.visible = radius > 0.0
+	if radius > 0.0:
+		m.global_transform = Transform3D(Basis().scaled(Vector3(radius, 1.2, radius)), (m.get_parent() as Node3D).global_position + Vector3(0, 0.15, 0))
+
+
 static func _disc(radius: float) -> Mesh:
 	var key: int = int(radius * 20.0)
 	if not _discs.has(key):

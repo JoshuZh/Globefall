@@ -1,28 +1,33 @@
 {
 	"grunt": {
 		"model": "grunt", "hp": 40, "speed": 4.2, "damage": 10, "xp": 5, "cost": 1, "cash": 3,
-		"attack": "melee", "range": 1.8, "reach": 2.2, "windup": 0.6, "recover": 0.9, "radius": 0.45
+		"attack": "melee", "range": 1.8, "reach": 2.2, "windup": 0.6, "recover": 0.9, "radius": 0.45,
+		"lunge_range": 6.5, "lunge_speed": 14.0, "lunge_cooldown": 3.5
 	},
 	"shooter": {
-		"model": "shooter", "hp": 30, "speed": 3.6, "damage": 8, "xp": 8, "cost": 2, "cash": 5,
-		"attack": "ranged", "range": 13.0, "min_range": 8.0, "windup": 0.9, "recover": 1.6,
+		"model": "shooter", "hp": 30, "speed": 3.8, "damage": 5, "xp": 8, "cost": 2, "cash": 5,
+		"attack": "ranged", "range": 15.0, "min_range": 8.0, "windup": 0.8, "recover": 1.6,
+		"burst": 3, "burst_gap": 0.22,
 		"cover": true,
 		"projectile_speed": 14.0, "radius": 0.4
 	},
 	"brute": {
 		"model": "brute", "hp": 160, "speed": 2.6, "damage": 22, "xp": 20, "cost": 4, "cash": 10,
-		"attack": "slam", "range": 2.8, "reach": 3.2, "windup": 1.2, "recover": 1.6, "radius": 0.8, "charge_mult": 1.7
+		"attack": "slam", "range": 2.8, "reach": 3.2, "windup": 1.2, "recover": 1.6, "radius": 0.8, "charge_mult": 1.7,
+		"wave_range": 10.0, "wave_speed": 11.0, "wave_mult": 0.6, "combo_chance": 0.45, "combo_gap": 0.5
 	},
 	"drone": {
 		"_note": "M6 Tokyo: Kurogane's split-off drones. Fast, fragile, melee dive.",
 		"model": "drone", "hp": 22, "speed": 6.2, "damage": 7, "xp": 4, "cost": 1, "cash": 2,
-		"attack": "melee", "range": 1.8, "reach": 2.2, "windup": 0.45, "recover": 0.8, "radius": 0.45
+		"attack": "melee", "range": 1.8, "reach": 2.2, "windup": 0.45, "recover": 0.8, "radius": 0.45,
+		"lunge_range": 8.0, "lunge_speed": 16.0, "lunge_cooldown": 2.5
 	},
 	"awareness": {
-		"_note": "M5A: enemies patrol until they see (sight m, cone_deg either side of facing) or hear (hear m, gunshots within noise_radius) a player. Crouching cuts sight to crouch_sight and makes you silent. They give up after lose_after s unseen, or past leash m from home. hunt_after: unaware groups come looking after this many s. Enemies with \"cover\" (shooters) duck behind something out of your sight for cover_seconds when hit, then peek out where they last saw you.",
+		"_note": "M5A: enemies patrol until they see (sight m, cone_deg either side of facing) or hear (hear m, gunshots within noise_radius) a player. Crouching cuts sight to crouch_sight and makes you silent. They give up after lose_after s unseen, or past leash m from home, unless relentless (waves: they re-sense the nearest player every sense_every s and keep coming). hunt_after: unaware groups come looking after this many s. Enemies with \"cover\" (shooters) duck behind something out of your sight for cover_seconds when hit, then peek out where they last saw you.",
 		"sight": 30.0, "hear": 8.0, "cone_deg": 70.0, "crouch_sight": 0.6, "alert_time": 0.6,
 		"lose_after": 8.0, "leash": 70.0, "patrol_radius": 12.0, "patrol_speed": 0.45,
-		"shout_radius": 15.0, "noise_radius": 25.0, "hunt_after": 45.0,
+		"shout_radius": 15.0, "noise_radius": 25.0, "hunt_after": 3.0, "repath_every": 0.3,
+		"relentless": true, "sense_every": 2.5,
 		"cover_seconds": 3.0, "cover_radius": 7.0
 	},
 	"elite_modifiers": {

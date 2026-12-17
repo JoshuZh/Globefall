@@ -18,6 +18,7 @@ static var cfg: Dictionary = {
 	"lose_after": 8.0, "leash": 70.0, "patrol_radius": 12.0, "patrol_speed": 0.45,
 	"idle_min": 1.5, "idle_max": 4.0, "look_every": 0.25, "repath_every": 0.5, "shout_radius": 15.0,
 	"noise_radius": 25.0, "hunt_after": 45.0, "cover_seconds": 3.0, "cover_radius": 7.0,
+	"relentless": false, "sense_every": 2.5,
 }
 
 
@@ -86,6 +87,8 @@ static func patrol_point(e: Node3D, nav: RID) -> Vector3:
 
 ## Has this chase gone on too long without seeing the target?
 static func should_give_up(e: Node3D) -> bool:
+	if bool(cfg["relentless"]):
+		return false  # waves hunt you down (see sense())
 	if e.lost_t >= float(cfg["lose_after"]):
 		return true
 	return e.global_position.distance_to(e.home) > float(cfg["leash"]) and e.lost_t > 2.0
@@ -116,6 +119,7 @@ static func hunt(e: Node3D, delta: float, seen: Node3D, standing: Array, nav: RI
 	if e.state == CHASE and (e.target == null or e.lost_t > 1.0):
 		e._set_state(SEARCH)
 	if e.state == SEARCH:
+		sense(e, delta, standing)
 		if e._flat_distance(e.last_seen) < 1.5:
 			e.yaw += delta * 2.0  # look around
 			return Vector3.ZERO
@@ -123,6 +127,20 @@ static func hunt(e: Node3D, delta: float, seen: Node3D, standing: Array, nav: RI
 	if e.lost_t < 0.3 and e._flat_distance(e.target.global_position) < 10.0 and absf(e.target.global_position.y - e.global_position.y) < 1.5:
 		return e._chase_move()
 	return travel(e, e.target.global_position, nav, delta)
+
+
+## Relentless waves (feel pass): a searching enemy gets a fresh fix on the
+## nearest standing player every sense_every seconds, so nobody stays lost
+## behind a building and the last enemy always comes to you.
+static func sense(e: Node3D, delta: float, standing: Array) -> void:
+	if not bool(cfg["relentless"]) or standing.is_empty() or e.hunting_civilian:
+		return
+	e.sense_t += delta
+	if e.sense_t >= float(cfg["sense_every"]) or (e._flat_distance(e.last_seen) < 1.5 and e.sense_t > 0.8):
+		e.sense_t = 0.0
+		var n: Node3D = nearest(e, standing)
+		e.target = n
+		e.last_seen = n.global_position
 
 
 ## Shooters (M5A): when hit, go to the nearest spot within cover_radius the
