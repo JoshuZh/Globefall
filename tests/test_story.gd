@@ -116,3 +116,38 @@ func test_news_and_awards_sync() -> void:
 		check(story.awards.any(func(a: Array) -> bool: return a[0] == 99 and a[1] == "Steady Hands"), "quiet player got nothing")
 		check(await s._wait(func() -> bool: return client.run.story.awards.size() == story.awards.size()), "client did not get the awards")
 	await _finish()
+
+
+func test_every_city_ally_can_be_bought() -> void:
+	var s: RefCounted = _env()
+	if await s._setup():
+		var host: Node = s._host_match()
+		for id: String in ["sydney", "tokyo", "washington"]:
+			host.change_city(id)
+			await s._frames(5)
+			host.session._set_phase("intermission", 9999.0)
+			var al: Node = host.city.allies
+			check(not al.stats.is_empty(), "%s has no local ally" % id)
+			var p: Node3D = s._player(host, 1)
+			p.position = al.keeper_pos
+			p.cash = 1000
+			al.request_roo()
+			var tip: bool = al.stats.get("kind", "fighter") == "tip"
+			check(al.leak if tip else al.has_roo(1), "%s: buying %s did nothing" % [id, al.stats.get("name", "")])
+			check(p.cash < 1000, "%s: the ally was free" % id)
+			if tip:
+				var boss: Node = host.city.boss
+				boss.activate(boss.global_position, 1000.0)
+				var hits: Array = []
+				for leaked: bool in [false, true]:
+					al.leak = leaked
+					var hp: float = boss.hp
+					preload("res://combat/hit_rules.gd").hit_boss(host, 10.0, "vent")
+					hits.append(hp - boss.hp)
+				check_near(hits[1], hits[0] * float(al.stats["weak_mult"]), 0.01, "%s: the leak should boost weak point damage" % id)
+				boss.deactivate()
+			else:
+				for i: int in 30:
+					al.step(1.0 / 60.0)
+				check(al.encode().size() == 1, "%s: ally not in the snapshot" % id)
+	await _finish()

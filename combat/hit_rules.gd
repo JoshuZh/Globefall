@@ -30,6 +30,8 @@ static func resolve(m: Node, p: Node3D, collider: Object, dmg: float, rng: RefCo
 ## Host: damage to the ruler; on 0 HP the wave set hears of it.
 static func hit_boss(m: Node, dmg: float, part: String) -> void:
 	var boss: Node = m.city.boss
+	if part == "vent" and m.city.allies.leak:
+		dmg *= float(m.city.allies.stats.get("weak_mult", 1.0))  # Washington's leaked ledger
 	if boss.active and boss.hit(dmg, part):
 		boss.deactivate()
 		m.session.on_boss_dead()

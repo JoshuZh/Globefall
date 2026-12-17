@@ -13,7 +13,7 @@
 - Regional radio stations in vehicles.
 
 - (built) Shooters looking for cover.
-- Tokyo and Washington animal keepers / hired allies (Sydney's boxing roo only so far).
+- (built) Tokyo scrap drone and Washington leaked ledger allies; keeper NPC models for those two cities still to come.
 - Black-market blimp and stowaway flight events (6A built pirates, fire, turbulence, distress).
 - Conscription order could also draft civilians as fighters.
 - Souvenirs on class abilities (secondary, special, dodge) once classes exist; they bend the pistol, orbit and slide for now.

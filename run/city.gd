@@ -63,6 +63,15 @@ func load_city(city_id: String) -> void:
 	for m: Node3D in set_scene.get_node("CivilianSpots").get_children():
 		civilians.spots.append(m.global_position)
 	allies.keeper_pos = set_scene.get_node("Keeper").global_position
+	var ally: Dictionary = data.get("ally", {})
+	if not ally.is_empty():
+		var sign := Label3D.new()
+		sign.text = "%s\n[E] %s  $%d" % [str(ally.get("keeper", "")).to_upper(), ally.get("name", ""), int(ally.get("price", 0))]
+		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sign.font_size = 22
+		sign.outline_size = 8
+		set_scene.get_node("Keeper").add_child(sign)
+		sign.position.y = 3.2
 	for prop: Node3D in set_scene.get_node("Damage").get_children():
 		prop.visible = false
 	var bosses: Dictionary = data.get("boss", {})

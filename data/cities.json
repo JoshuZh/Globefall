@@ -24,7 +24,7 @@
 			}
 		},
 		"weather": { "name": "Heatwave", "heat_per_shot": 4.5, "cool_per_second": 40.0, "cool_delay": 0.3, "jam_seconds": 1.2 },
-		"ally": { "name": "Boxing roo", "price": 90, "punch_damage": 14, "punch_every": 0.8, "reach": 7.0, "speed": 8.0 },
+		"ally": { "name": "Boxing roo", "keeper": "Kangaroo keeper", "price": 90, "punch_damage": 14, "punch_every": 0.8, "reach": 7.0, "speed": 8.0 },
 		"civilian": { "hp": 60, "self_damage": 5, "outrage_seconds": 20, "doom_per_harm": 3.0 },
 		"liberation_seconds": 7.0,
 		"photocard_seconds": 14.0,
@@ -63,7 +63,7 @@
 			}
 		},
 		"weather": { "name": "Typhoon", "gust_every": 12.0, "gust_warn": 1.5, "gust_seconds": 3.0, "gust_push": 5.5 },
-		"ally": {},
+		"ally": { "name": "Scrap drone", "keeper": "Street mechanic", "model": "drone", "rig": false, "hover": 1.6, "price": 80, "punch_damage": 10, "punch_every": 0.6, "reach": 8.0, "speed": 9.0 },
 		"civilian": { "hp": 60, "self_damage": 5, "outrage_seconds": 20, "doom_per_harm": 3.0 },
 		"liberation_seconds": 7.0,
 		"photocard_seconds": 14.0,
@@ -103,7 +103,7 @@
 			}
 		},
 		"weather": { "name": "Thunderstorm", "strike_every": 9.0, "strike_warn": 1.6, "strike_radius": 3.5, "strike_damage": 25 },
-		"ally": {},
+		"ally": { "name": "Leaked ledger", "keeper": "Whistleblower", "kind": "tip", "price": 120, "weak_mult": 1.5, "bought": "The whistleblower leaked Graves's ledger: his weak point takes 50% more damage this city" },
 		"civilian": { "hp": 60, "self_damage": 5, "outrage_seconds": 20, "doom_per_harm": 3.0 },
 		"liberation_seconds": 7.0,
 		"photocard_seconds": 14.0,
