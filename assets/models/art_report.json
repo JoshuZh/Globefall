@@ -20,12 +20,33 @@
     "problems": [],
     "tris": 612
   },
+  "civilian_shopper": {
+    "floating": [],
+    "kind": "npc",
+    "parts": 20,
+    "problems": [],
+    "tris": 408
+  },
+  "civilian_worker": {
+    "floating": [],
+    "kind": "npc",
+    "parts": 21,
+    "problems": [],
+    "tris": 408
+  },
   "courier": {
     "floating": [],
     "kind": "player",
     "parts": 46,
     "problems": [],
     "tris": 908
+  },
+  "fire": {
+    "floating": [],
+    "kind": "prop",
+    "parts": 5,
+    "problems": [],
+    "tris": 52
   },
   "grunt": {
     "floating": [],
@@ -34,6 +55,27 @@
     "problems": [],
     "tris": 852
   },
+  "gum_tree": {
+    "floating": [],
+    "kind": "prop",
+    "parts": 7,
+    "problems": [],
+    "tris": 144
+  },
+  "kangaroo": {
+    "floating": [],
+    "kind": "ally",
+    "parts": 20,
+    "problems": [],
+    "tris": 468
+  },
+  "keeper": {
+    "floating": [],
+    "kind": "npc",
+    "parts": 24,
+    "problems": [],
+    "tris": 492
+  },
   "ministry": {
     "floating": [],
     "kind": "building",
@@ -41,12 +83,33 @@
     "problems": [],
     "tris": 548
   },
+  "pit_king": {
+    "floating": [],
+    "kind": "boss",
+    "parts": 43,
+    "problems": [],
+    "tris": 708
+  },
   "quartermaster": {
     "floating": [],
     "kind": "npc",
     "parts": 28,
     "problems": [],
     "tris": 556
+  },
+  "rubble": {
+    "floating": [],
+    "kind": "prop",
+    "parts": 5,
+    "problems": [],
+    "tris": 60
+  },
+  "shed": {
+    "floating": [],
+    "kind": "building",
+    "parts": 17,
+    "problems": [],
+    "tris": 204
   },
   "shooter": {
     "floating": [],
@@ -61,5 +124,19 @@
     "parts": 32,
     "problems": [],
     "tris": 412
+  },
+  "smoke": {
+    "floating": [],
+    "kind": "prop",
+    "parts": 5,
+    "problems": [],
+    "tris": 100
+  },
+  "water_tank": {
+    "floating": [],
+    "kind": "prop",
+    "parts": 7,
+    "problems": [],
+    "tris": 140
   }
 }

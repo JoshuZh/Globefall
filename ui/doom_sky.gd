@@ -18,6 +18,7 @@ var _sun: DirectionalLight3D
 var _orb: MeshInstance3D
 var _blend: float = 0.0  # smoothed stage position, 0..3
 var _base_fog: Color
+var photo_grade: String = ""  # set by the photocard: lighting by grade
 
 
 func _ready() -> void:
@@ -49,6 +50,12 @@ func _process(delta: float) -> void:
 	if session == null or session.doom == null:
 		return
 	var goal: float = float(session.doom.stage_index()) + clampf(fmod(session.doom.value, 25.0) / 25.0, 0.0, 1.0) * 0.3
+	if photo_grade != "":
+		_blend = {"S": 0.0, "A": 0.5, "B": 1.7, "C": 3.0}.get(photo_grade, goal)
+		_apply(_blend)
+		_sun.light_energy = 1.35 if photo_grade == "S" else _sun.light_energy
+		_orb.visible = photo_grade == "C"
+		return
 	_blend = move_toward(_blend, goal, delta * BLEND_SPEED)
 	_apply(_blend)
 

@@ -22,6 +22,7 @@ import grunt  # noqa: E402
 import npc  # noqa: E402
 import props  # noqa: E402
 import shooter  # noqa: E402
+import sydney  # noqa: E402
 import palette  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
@@ -52,7 +53,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     checks.self_test()
     palette.write_png(os.path.join(ROOT, "assets", "palette.png"))
-    builders = [courier.build, grunt.build, shooter.build, brute.build] + npc.ALL + props.ALL + buildings.ALL
+    builders = [courier.build, grunt.build, shooter.build, brute.build] + npc.ALL + props.ALL + buildings.ALL + sydney.ALL
     results, failed = {}, False
     for build in builders:
         model = build()

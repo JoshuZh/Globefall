@@ -1,0 +1,123 @@
+extends Node3D
+## One city (M5: Sydney). Loads its set from data/cities.json and owns what
+## is local to it: the ruler boss, civilians, the hired roos, the weather
+## numbers and the photocard grade. The wave session calls in at wave
+## start / clear; everything here is host-authoritative.
+
+signal liberated(grade: String)
+
+const GameData := preload("res://core/game_data.gd")
+const BossScript := preload("res://actors/boss_pit_king.gd")
+const PhotoGrade := preload("res://run/photo_grade.gd")
+
+var id: String = "sydney"
+var data: Dictionary = {}
+var boss: CharacterBody3D
+var grade: String = ""
+var clear_time: float = 0.0
+var timing: bool = false
+var session: Node
+var set_scene: Node3D
+
+@onready var civilians: Node3D = $Civilians
+@onready var allies: Node3D = $Allies
+
+
+func load_city(city_id: String) -> void:
+	id = city_id
+	data = GameData.load_json("cities.json").get(id, {})
+	set_scene = (load(str(data.get("scene", ""))) as PackedScene).instantiate()
+	set_scene.name = "Set"
+	add_child(set_scene)
+	for m: Node3D in set_scene.get_node("CivilianSpots").get_children():
+		civilians.spots.append(m.global_position)
+	allies.keeper_pos = set_scene.get_node("Keeper").global_position
+	for prop: Node3D in set_scene.get_node("Damage").get_children():
+		prop.visible = false
+	boss = BossScript.new()
+	boss.name = "Boss"
+	add_child(boss)
+	boss.setup(data.get("boss", {}).get("pit_king", {}))
+
+
+func waves() -> Array:
+	return data.get("waves", [])
+
+
+func weather() -> Dictionary:
+	return data.get("weather", {})
+
+
+func boss_alive() -> bool:
+	return boss != null and boss.active
+
+
+func display_name() -> String:
+	return "%s, %s" % [data.get("ruler", ""), data.get("title", "")]
+
+
+func reset() -> void:
+	clear()
+	allies.clear()
+	grade = ""
+	clear_time = 0.0
+	timing = false
+
+
+func clear() -> void:
+	civilians.clear()
+	if boss != null:
+		boss.deactivate()
+
+
+## Host: a wave begins.
+func on_wave_start(wave: Dictionary, players: int, hp_mult: float) -> void:
+	timing = true
+	var civ: Dictionary = data.get("civilian", {})
+	if int(wave.get("civilians", 0)) > 0:
+		civilians.spawn(int(wave["civilians"]), float(civ.get("hp", 60)))
+	if wave.has("boss"):
+		var b: Dictionary = data.get("boss", {}).get(wave["boss"], {})
+		var hp: float = float(b.get("hp", 1000)) * hp_mult * (1.0 + float(b.get("extra_player_hp", 0.6)) * maxi(players - 1, 0))
+		boss.activate(set_scene.get_node("BossSpawn").global_position, hp)
+
+
+## Host: the wave ended with the team standing. Returns true if it was the
+## boss wave (the city is liberated).
+func on_wave_cleared(wave: Dictionary, economy: Node, player_nodes: Array) -> bool:
+	if int(wave.get("civilians", 0)) > 0:
+		if civilians.lost == 0:
+			for p: Node in player_nodes:
+				economy.give_crate(p.peer_id)
+				economy._notify(p.peer_id, "Everyone safe! Free Supply Crate")
+		civilians.clear()
+	if wave.has("boss"):
+		timing = false
+		grade = PhotoGrade.grade(clear_time / 60.0, session.doom.value, data.get("grades", []))
+		session.doom.add(float(data.get("doom_on_liberation", -5.0)))
+		for p: Node in player_nodes:
+			economy.give_crate(p.peer_id)  # each ruler drops one free crate
+		allies.clear()
+		economy.new_city()
+		liberated.emit(grade)
+		return true
+	return false
+
+
+func tick(delta: float) -> void:
+	if timing:
+		clear_time += delta
+
+
+func encode() -> Array:
+	return [boss.encode(), civilians.encode(), allies.encode(), grade, clear_time]
+
+
+func apply_snapshot(s: Array) -> void:
+	if s.size() != 5 or not s[0] is Array or not s[1] is PackedFloat32Array or not s[2] is Array:
+		return
+	boss.apply_snapshot(s[0])
+	civilians.apply_snapshot(s[1])
+	allies.apply_snapshot(s[2])
+	grade = str(s[3])
+	clear_time = float(s[4])

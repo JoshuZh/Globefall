@@ -19,7 +19,7 @@ func _run() -> void:
 	var files: PackedStringArray = _test_files()
 	for path: String in files:
 		var script: GDScript = load(path) as GDScript
-		if script == null:
+		if script == null or not script.can_instantiate():
 			print("FAIL %s: could not load script" % path)
 			failed += 1
 			continue
@@ -48,6 +48,9 @@ func _run() -> void:
 func _test_files() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for f: String in DirAccess.get_files_at(TEST_DIR):
+		var only: PackedStringArray = OS.get_cmdline_user_args()
+		if not only.is_empty() and not only.has(f.get_basename()):
+			continue  # e.g. -- test_city runs one file
 		if f.begins_with("test_") and f.ends_with(".gd") and f != "test_case.gd":
 			out.append(TEST_DIR + f)
 	out.sort()

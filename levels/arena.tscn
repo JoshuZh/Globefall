@@ -16,6 +16,10 @@
 [ext_resource type="PackedScene" path="res://assets/models/quartermaster.glb" id="14"]
 [ext_resource type="Script" path="res://ui/shop_panel.gd" id="15"]
 [ext_resource type="Script" path="res://ui/crate_scanner.gd" id="16"]
+[ext_resource type="Script" path="res://run/city.gd" id="17"]
+[ext_resource type="Script" path="res://run/civilians.gd" id="18"]
+[ext_resource type="Script" path="res://run/allies.gd" id="19"]
+[ext_resource type="Script" path="res://ui/photocard.gd" id="20"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("5")
@@ -156,6 +160,15 @@ script = ExtResource("11")
 [node name="DoomSky" type="Node" parent="."]
 script = ExtResource("12")
 
+[node name="City" type="Node3D" parent="."]
+script = ExtResource("17")
+
+[node name="Civilians" type="Node3D" parent="City"]
+script = ExtResource("18")
+
+[node name="Allies" type="Node3D" parent="City"]
+script = ExtResource("19")
+
 [node name="Economy" type="Node" parent="."]
 script = ExtResource("13")
 
@@ -190,3 +203,6 @@ script = ExtResource("15")
 
 [node name="Crate" type="Control" parent="HUD"]
 script = ExtResource("16")
+
+[node name="Photocard" type="Control" parent="HUD"]
+script = ExtResource("20")

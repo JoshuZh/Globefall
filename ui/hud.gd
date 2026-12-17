@@ -12,6 +12,8 @@ var _doom_bar: ProgressBar
 var _doom_label: Label
 var _toast: Label
 var _toast_t: float = 0.0
+var _boss_label: Label
+var _boss_bar: ProgressBar
 
 
 func _ready() -> void:
@@ -37,6 +39,17 @@ func _ready() -> void:
 	_doom_bar.offset_top = 72
 	_doom_bar.offset_bottom = 84
 	add_child(_doom_bar)
+	_boss_label = _label("", 18, Control.PRESET_TOP_WIDE)
+	_boss_label.offset_top = 70
+	_boss_bar = ProgressBar.new()
+	_boss_bar.show_percentage = false
+	_boss_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_boss_bar.offset_left = -260
+	_boss_bar.offset_right = 260
+	_boss_bar.offset_top = 122
+	_boss_bar.offset_bottom = 138
+	_boss_bar.modulate = Color(1.0, 0.35, 0.25)
+	add_child(_boss_bar)
 	_info = _label("", 16, Control.PRESET_BOTTOM_WIDE)
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_info.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
@@ -74,14 +87,21 @@ func _process(delta: float) -> void:
 	var mp: MultiplayerAPI = m.multiplayer
 	var players: Node = m.get_node("Players")
 	var s: Node = m.get_node("Session")
+	var photo: bool = s.phase == "photocard"
+	for c: Control in [_info, _crosshair, _wave, _doom_bar, _doom_label, _boss_label, _boss_bar]:
+		c.visible = not photo
+	if photo:
+		_banner.visible = false
+		return
+	_boss_hud(m.city)
 	var me: Node = players.get_node_or_null(str(mp.get_unique_id()))
 	var me_text: String = "-"
 	if me != null:
-		me_text = "HP %d / %d   Level %d   XP %d / %d   Cash $%d%s" % [ceili(me.hp), int(me.max_hp), me.level, int(me.xp), int(me.xp_next), me.cash, "   OUTRAGE -15% damage" if me.outrage > 0.0 else ""]
+		me_text = "HP %d / %d   Level %d   XP %d / %d   Cash $%d%s" % [ceili(me.hp), int(me.max_hp), me.level, int(me.xp), int(me.xp_next), me.cash, ("   OUTRAGE -15% damage" if me.outrage > 0.0 else "") + ("   GUN JAMMED (heatwave)" if me.jam > 0.0 else ("   Heat %d%%" % int(me.heat) if me.heat > 1.0 else ""))]
 	_info.text = "%s  |  players %d  |  %s\n%s\nWASD move  Mouse aim  LMB fire  Space jump  Shift sprint  E revive (hold) / shop  Q item  G ready\nF3 pixels  F4/F5 pixel size  Esc free mouse%s" % [
 		"HOST" if mp.is_server() else "CLIENT", players.get_child_count(), me_text, _status_line(me, s),
 		"  F8 +Doom  F9 clear wave (host, debug)" if mp.is_server() and OS.is_debug_build() else ""]
-	_wave.text = "%s of %d   |   Enemies left %d   |   Second Winds %d" % [s.wave_name(), s.wave_count(), s.enemies_left, s.second_winds]
+	_wave.text = "%s  |  %s of %d   |   Enemies left %d   |   Second Winds %d%s" % [m.city.data.get("name", ""), s.wave_name(), s.wave_count(), s.enemies_left, s.second_winds, _civilian_text(m.city)]
 	_banner.text = _banner_text(s)
 	_banner.visible = not get_node("Shop").visible
 	var stage: int = s.doom.stage_index()
@@ -89,6 +109,27 @@ func _process(delta: float) -> void:
 	_doom_label.add_theme_color_override("font_color", STAGE_COLORS[stage % STAGE_COLORS.size()])
 	_doom_bar.value = s.doom.value
 	_doom_bar.modulate = STAGE_COLORS[stage % STAGE_COLORS.size()]
+
+
+func _boss_hud(city: Node) -> void:
+	var on: bool = city.boss != null and city.boss.active
+	_boss_label.visible = on
+	_boss_bar.visible = on
+	if not on:
+		return
+	_boss_bar.max_value = city.boss.max_hp
+	_boss_bar.value = city.boss.hp
+	var hint: String = "VENTS OPEN: shoot the glowing vents on its back!" if city.boss.vents_open() else "Armoured. Dodge the red strip, then shoot the vents that open after a slam"
+	_boss_label.text = "%s\n%s" % [city.display_name().to_upper(), hint]
+	_boss_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if city.boss.vents_open() else Color(1, 1, 1))
+
+
+func _civilian_text(city: Node) -> String:
+	var people: Array = city.civilians._people.values()
+	if people.is_empty():
+		return ""
+	var safe: int = people.filter(func(c: Node) -> bool: return c.get_meta("hp") > 0.0).size()
+	return "   |   Civilians safe %d/%d" % [safe, people.size()]
 
 
 func _status_line(me: Node, s: Node) -> String:
@@ -108,6 +149,8 @@ func _banner_text(s: Node) -> String:
 	match s.phase:
 		"intermission":
 			return "%s in %d   (ready %d/%d, press G)\nShop: walk to the Quartermaster and press E" % [s.wave_name(), ceili(maxf(s.timer, 0.0)), s.ready_count, get_parent().players.get_child_count()]
+		"liberation":
+			return "%s LIBERATED!\n%s is finished. Doom -5%%, a free crate each" % [str(get_parent().city.data.get("name", "")).to_upper(), get_parent().city.data.get("ruler", "")]
 		"victory":
 			return "CITY HELD! All waves cleared\nRestarting in %d" % ceili(maxf(s.timer, 0.0))
 		"run_over":

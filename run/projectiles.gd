@@ -5,7 +5,7 @@ extends Node3D
 const HIT_RADIUS: float = 0.6
 const LIFETIME: float = 3.0
 
-var damage_player: Callable  # (peer_id: int, amount: float)
+var hurt: Callable  # (target: Node3D, amount: float)
 var _shots: Dictionary = {}  # id -> {pos, vel, dmg, ttl}
 var _nodes: Dictionary = {}  # id -> MeshInstance3D
 var _spare: Array[MeshInstance3D] = []
@@ -41,7 +41,7 @@ func step(delta: float, standing: Array) -> void:
 		var done: bool = s["ttl"] <= 0.0 or not wall.is_empty()
 		for p: Node3D in standing:
 			if not done and _segment_point_distance(from, to, p.global_position + Vector3(0, 0.9, 0)) < HIT_RADIUS:
-				damage_player.call(p.get("peer_id"), s["dmg"])
+				hurt.call(p, s["dmg"])
 				done = true
 		if done:
 			_remove(id)

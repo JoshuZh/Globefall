@@ -12,6 +12,7 @@ var pitch: float = -0.1
 var local_id: int = 1
 var players: Node3D = null
 var ui_open: bool = false  # a menu (shop) owns the mouse
+var override: Node3D = null  # photocard: hold this framing instead of following
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -31,6 +32,9 @@ func _process(delta: float) -> void:
 	if stick.length() > STICK_DEADZONE:
 		yaw = wrapf(yaw - stick.x * STICK_SENSITIVITY * delta, -PI, PI)
 		pitch = clampf(pitch - stick.y * STICK_SENSITIVITY * delta, -PlayerInput.MAX_PITCH, PlayerInput.MAX_PITCH)
+	if override != null:
+		global_transform = override.global_transform
+		return
 	if players == null:
 		return
 	var me: Node3D = players.get_node_or_null(str(local_id))

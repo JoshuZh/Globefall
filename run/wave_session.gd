@@ -10,7 +10,7 @@ const GameData := preload("res://core/game_data.gd")
 const SeededRng := preload("res://core/rng.gd")
 const DoomScript := preload("res://run/doom.gd")
 const WavePlan := preload("res://run/wave_plan.gd")
-const PHASES: Array[String] = ["intermission", "active", "victory", "run_over"]
+const PHASES: Array[String] = ["intermission", "active", "victory", "run_over", "liberation", "photocard"]
 const SPAWN_RING: float = 17.0
 const SPAWN_POINTS: int = 10
 const MIN_SPAWN_GAP: float = 9.0
@@ -28,6 +28,8 @@ var enemies: Node3D
 var projectiles: Node3D
 var markers: Array = []  # pending spawns: {type, elite, pos, t}
 var enemies_left: int = 0  # clients: from snapshot
+var city: Node3D = null  # set before setup(); null = plain wave set
+var economy: Node = null
 var ready_peers: Dictionary = {}  # peers ready for the next wave (G)
 var ready_count: int = 0
 var _queue: Array = []
@@ -53,6 +55,8 @@ func reset_run() -> void:
 	_rng = SeededRng.new(_seed)
 	wave_index = 0
 	second_winds = int(rules.get("death", {}).get("second_winds", 2))
+	if city != null:
+		city.reset()
 	_clear_field()
 	for p: Node in players.get_children():
 		p.reset_progress(rules.get("level_up", {}))
@@ -61,17 +65,23 @@ func reset_run() -> void:
 	_set_phase("intermission", float(waves.get("first_intermission", 6.0)))
 
 
+func wave_list() -> Array:
+	if city != null and not city.waves().is_empty():
+		return city.waves()
+	return waves.get("waves", [])
+
+
 func wave_count() -> int:
-	return (waves.get("waves", []) as Array).size()
+	return wave_list().size()
 
 
 func wave_name() -> String:
-	var list: Array = waves.get("waves", [])
+	var list: Array = wave_list()
 	return str(list[mini(wave_index, list.size() - 1)].get("name", "Wave %d" % (wave_index + 1))) if not list.is_empty() else ""
 
 
 func remaining() -> int:
-	return _queue.size() + markers.size() + enemies.live_count()
+	return _queue.size() + markers.size() + enemies.live_count() + (1 if city != null and city.boss_alive() else 0)
 
 
 func standing_players() -> Array:
@@ -81,6 +91,8 @@ func standing_players() -> Array:
 ## Host tick. `inputs` maps peer id -> PlayerInput (for revive holds).
 func host_step(delta: float, inputs: Dictionary) -> void:
 	timer -= delta
+	if city != null:
+		city.tick(delta)
 	match phase:
 		"intermission":
 			_ready_step(inputs)
@@ -95,7 +107,10 @@ func host_step(delta: float, inputs: Dictionary) -> void:
 				_team_wiped()
 			elif remaining() == 0:
 				_wave_cleared()
-		"victory", "run_over":
+		"liberation":
+			if timer <= 0.0:
+				_set_phase("photocard", float(city.data.get("photocard_seconds", 14.0)))
+		"victory", "run_over", "photocard":
 			if timer <= 0.0:
 				reset_run()
 	enemies_left = remaining()
@@ -134,7 +149,7 @@ func apply_snapshot(s: Array) -> void:
 
 
 func _start_wave() -> void:
-	var list: Array = waves.get("waves", [])
+	var list: Array = wave_list()
 	var extra: Dictionary = waves.get("per_extra_player", {})
 	_queue = WavePlan.build(list[wave_index], enemy_data, players.get_child_count(),
 		float(extra.get("budget", 0.3)), _rng.fork("wave%d" % wave_index))
@@ -142,6 +157,8 @@ func _start_wave() -> void:
 	for p: Node in players.get_children():
 		if p.dead:
 			_restore(p, 1.0)  # bled-out players return for the next wave
+	if city != null:
+		city.on_wave_start(list[wave_index], players.get_child_count(), doom.enemy_hp_mult())
 	_set_phase("active", 0.0)
 
 
@@ -226,6 +243,9 @@ func _team_wiped() -> void:
 func _wave_cleared() -> void:
 	for p: Node in players.get_children():
 		_restore(p, 1.0)
+	if city != null and city.on_wave_cleared(wave_list()[wave_index], economy, players.get_children()):
+		_set_phase("liberation", float(city.data.get("liberation_seconds", 7.0)))
+		return
 	wave_index += 1
 	if wave_index >= wave_count():
 		wave_index = wave_count() - 1
@@ -243,6 +263,23 @@ func _clear_field() -> void:
 	markers.clear()
 	enemies.clear()
 	projectiles.clear()
+	if city != null:
+		city.clear()
+
+
+## Host: the ruler fell. His crew gives up too.
+func on_boss_dead() -> void:
+	_queue.clear()
+	markers.clear()
+	enemies.clear()
+	projectiles.clear()
+
+
+## Host: the boss calls reinforcements (spawned with the usual warning).
+func add_crew(crew: Dictionary) -> void:
+	for type: String in crew:
+		for i: int in int(crew[type]):
+			_queue.push_front({"type": type, "elite": ""})
 
 
 func _set_phase(p: String, t: float) -> void:

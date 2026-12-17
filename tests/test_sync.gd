@@ -22,7 +22,9 @@ func _setup() -> bool:
 	if _host_net.host(PORT) != OK or _client_net.join("127.0.0.1", PORT) != OK:
 		check(false, "could not open loopback ENet")
 		return false
-	_host_vp.add_child(ArenaScene.instantiate())
+	var host_arena: Node = ArenaScene.instantiate()
+	host_arena.run_seed = 12345  # repeatable crates and waves
+	_host_vp.add_child(host_arena)
 	if not await _wait(func() -> bool: return _client_net.is_online()):
 		check(false, "client did not connect")
 		return false

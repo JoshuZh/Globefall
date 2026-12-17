@@ -1,0 +1,37 @@
+{
+	"sydney": {
+		"name": "Sydney",
+		"ruler": "Gideon Rook",
+		"title": "The Pit King",
+		"scene": "res://levels/sydney.tscn",
+		"waves": [
+			{ "name": "Wave 1", "budget": 10, "mix": { "grunt": 1.0 } },
+			{ "name": "Wave 2", "budget": 16, "mix": { "grunt": 0.6, "shooter": 0.4 }, "civilians": 3 },
+			{ "name": "Wave 3", "budget": 24, "mix": { "grunt": 0.4, "shooter": 0.3, "brute": 0.3 },
+			  "elite": { "type": "brute", "modifier": "armoured" } },
+			{ "name": "The Pit King", "budget": 10, "mix": { "grunt": 0.5, "shooter": 0.3, "brute": 0.2 }, "boss": "pit_king" }
+		],
+		"boss": {
+			"pit_king": {
+				"hp": 1300, "speed": 2.2, "turn_speed": 0.9,
+				"slam_damage": 30, "slam_windup": 1.4, "slam_length": 7.5, "slam_width": 3.0, "slam_recover": 1.0,
+				"vent_open_seconds": 5.0, "vent_mult": 3.0, "armour_mult": 0.35,
+				"rock_windup": 1.0, "rock_damage": 12, "rock_speed": 12.0, "rocks": 3, "rocks_phase2": 5, "rock_every": 7.0,
+				"crew_at": [0.66, 0.33], "crew": { "grunt": 4, "shooter": 2 },
+				"extra_player_hp": 0.6
+			}
+		},
+		"weather": { "name": "Heatwave", "heat_per_shot": 4.5, "cool_per_second": 40.0, "cool_delay": 0.3, "jam_seconds": 1.2 },
+		"ally": { "name": "Boxing roo", "price": 90, "punch_damage": 14, "punch_every": 0.8, "reach": 7.0, "speed": 8.0 },
+		"civilian": { "hp": 60, "self_damage": 5, "outrage_seconds": 20, "doom_per_harm": 3.0 },
+		"liberation_seconds": 7.0,
+		"photocard_seconds": 14.0,
+		"doom_on_liberation": -5.0,
+		"grades": [
+			{ "grade": "S", "max_minutes": 9.0, "max_doom": 20.0, "scene": "Clean city, sunshine" },
+			{ "grade": "A", "max_minutes": 12.0, "max_doom": 35.0, "scene": "Light damage" },
+			{ "grade": "B", "max_minutes": 16.0, "max_doom": 55.0, "scene": "Smoke and rubble" },
+			{ "grade": "C", "max_minutes": 9999.0, "max_doom": 101.0, "scene": "Burning ruins" }
+		]
+	}
+}

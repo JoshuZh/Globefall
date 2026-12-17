@@ -11,7 +11,8 @@ const STRIDE: int = 11
 var defs: Dictionary = {}
 var modifiers: Dictionary = {}
 var damage_mult: float = 1.0  # Doom, set by the session
-var damage_player: Callable  # (peer_id: int, amount: float)
+var hurt: Callable  # (target: Node3D, amount: float): a player or a civilian
+var civilians: Callable  # () -> Array of civilians enemies may hunt
 var fire_projectile: Callable  # (from: Vector3, to: Vector3, speed: float, damage: float)
 var _pool: Dictionary = {}  # type -> Array of inactive enemies
 var _live: Dictionary = {}  # id -> enemy
@@ -60,9 +61,13 @@ func step(delta: float, standing: Array) -> void:
 			e.burn_t -= delta
 			if hit(e, e.burn_dps * delta, e.burn_owner):
 				continue
-		e.target = _nearest(e, hunted if not hunted.is_empty() else standing)
+		var civ: Array = civilians.call() if civilians.is_valid() else []
+		if e.id % 3 == 0 and not civ.is_empty() and hunted.is_empty():
+			e.target = _nearest(e, civ)
+		else:
+			e.target = _nearest(e, hunted if not hunted.is_empty() else standing)
 		if e.step(delta, others):
-			_resolve(e, standing)
+			_resolve(e, standing + (civilians.call() if civilians.is_valid() else []))
 
 
 ## Host: a player shot hit `e`. Returns true if it died.
@@ -117,12 +122,12 @@ func _resolve(e: Node, standing: Array) -> void:
 		"slam":
 			for p: Node3D in standing:
 				if _flat(p.global_position - e.global_position).length() <= reach:
-					damage_player.call(p.get("peer_id"), dmg)
+					hurt.call(p, dmg)
 		_:
 			for p: Node3D in standing:
 				var to: Vector3 = _flat(p.global_position - e.global_position)
 				if to.length() <= reach and (to.length() < 0.8 or forward.dot(to.normalized()) > 0.2):
-					damage_player.call(p.get("peer_id"), dmg)
+					hurt.call(p, dmg)
 
 
 func _nearest(e: Node3D, standing: Array) -> Node3D:

@@ -54,4 +54,55 @@ def quartermaster():
     return m
 
 
-ALL = [quartermaster]
+def civilian_worker():
+    """Dock worker in a hi-vis vest and hard hat with a glowing head lamp."""
+    m = Model("civilian_worker", kind="npc")
+    body = _base(m, "hazard", "coat")
+    body.box(0.44, 0.08, 0.28, "paper", (0, 1.3, 0))
+    body.box(0.5, 0.3, 0.3, "teal", (0.05, 1.08, -0.25))  # lunch cooler
+    _arms(body, "coat", "bone")
+    head = body.joint("head", (0, 1.82, 0))
+    head.ball(0.18, "bone", (0, 0, 0), detail=1)
+    head.box(0.26, 0.14, 0.1, "paper", (0, -0.06, 0.14))
+    head.ball(0.21, "hazard", (0, 0.06, 0), scale=(1.1, 0.6, 1.1))
+    head.box(0.44, 0.04, 0.46, "hazard", (0, 0.05, 0.03))
+    head.disc(0.05, "lamp", (0, 0.13, 0.2), glow=True)
+    return m
+
+
+def civilian_shopper():
+    """Commuter with a scarf mask, glowing earbud and an oversized parcel."""
+    m = Model("civilian_shopper", kind="npc")
+    body = _base(m, "cloak", "dark", boots="rust")
+    arms = _arms(body, "cloak", "bone", spread=0.05)
+    arms["R"].box(0.5, 0.45, 0.35, "plaster", (0.05, -0.75, 0.12))
+    arms["R"].box(0.52, 0.06, 0.37, "rust", (0.05, -0.75, 0.12))
+    head = body.joint("head", (0, 1.82, 0))
+    head.ball(0.18, "brick", (0, 0, 0), detail=1)
+    head.box(0.3, 0.16, 0.22, "teal", (0, -0.08, 0.06))
+    head.ball(0.19, "ink", (0, 0.07, -0.03), scale=(1.0, 0.8, 1.0))
+    head.ball(0.045, "glow", (0.17, 0.0, 0), glow=True)
+    return m
+
+
+def keeper():
+    """Kangaroo keeper: wide-brim hat, dust goggles (one glowing lens) and
+    an oversized bag of spare boxing gloves."""
+    m = Model("keeper", kind="npc")
+    body = _base(m, "moss", "olive")
+    _arms(body, "moss", "bone")
+    body.box(0.5, 0.06, 0.3, "brass", (0, 1.05, 0))
+    body.ball(0.32, "rust", (0.32, 1.25, -0.25), scale=(0.9, 1.1, 0.9))
+    body.ball(0.12, "alarm", (0.32, 1.6, -0.25))
+    body.box(0.05, 0.6, 0.05, "dark", (0.15, 1.45, -0.05), rot=(0, 0, 0.6))
+    head = body.joint("head", (0, 1.82, 0))
+    head.ball(0.18, "bone", (0, 0, 0), detail=1)
+    head.box(0.3, 0.14, 0.18, "cloak", (0, -0.08, 0.08))
+    head.box(0.3, 0.07, 0.06, "dark", (0, 0.04, 0.17))
+    head.disc(0.045, "glow", (-0.07, 0.04, 0.2), glow=True)
+    head.tube(0.38, 0.4, 0.05, "plaster", (0, 0.12, 0), segs=8)
+    head.tube(0.18, 0.2, 0.18, "plaster", (0, 0.22, 0), segs=8)
+    return m
+
+
+ALL = [quartermaster, civilian_worker, civilian_shopper, keeper]

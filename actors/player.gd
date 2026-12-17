@@ -36,6 +36,10 @@ var items: Dictionary = {"max_hp_mult": 1.0}  # summed item effects (run/invento
 var cash: int = 0
 var outrage: float = 0.0  # seconds of Public Outrage left (-15% damage)
 var cheat_used: int = 0
+var heat: float = 0.0  # weather: gun heat 0..100 (combat/heat.gd)
+var jam: float = 0.0  # seconds left jammed
+var since_shot: float = 0.0
+var posing: bool = false  # liberation and photocard pose
 var _jumps_left: int = 0
 var _jump_held: bool = false
 var _target_pos: Vector3 = Vector3.ZERO
@@ -191,6 +195,9 @@ func apply_remote(s: Dictionary) -> void:
 	xp_next = s["xp_next"]
 	cash = s["cash"]
 	outrage = s["outrage"]
+	heat = s["heat"]
+	jam = s["jam"]
+	posing = s["posing"]
 	if not _has_target:
 		position = _target_pos
 		_has_target = true
@@ -203,6 +210,7 @@ func _process(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, yaw, t)
 	visible = not dead
 	_update_blades()
+	_model.get_node("Anim").set("action", 0.6 + 0.4 * sin(Time.get_ticks_msec() / 150.0) if posing else 0.0)
 	_model.rotation.x = -1.35 if downed else 0.0
 	_model.position.y = 0.35 if downed else 0.0
 	var text: String = _tag.get_meta("name")
@@ -243,6 +251,7 @@ func _build_model(color: Color) -> void:
 	add_child(_model)
 	Toon.apply(_model)
 	var anim: Node = RigAnim.new()
+	anim.name = "Anim"
 	anim.set("run_speed", speed)
 	_model.add_child(anim)
 	_tag = Label3D.new()
