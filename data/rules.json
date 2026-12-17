@@ -10,7 +10,9 @@
 		"revive_range": 2.2,
 		"revive_hp_fraction": 0.5,
 		"bleed_out_seconds": 20.0,
-		"second_winds": 2
+		"second_winds": 2,
+		"_ghost": "Bleeding out leaves a ghost with ghost_share of your cash and current-level XP; walk into it to get ghost_recover of that back.",
+		"ghost_share": 0.25, "ghost_recover": 0.5, "ghost_radius": 1.8
 	},
 	"level_up": { "hp": 0.10, "damage": 0.08, "xp_base": 50, "xp_growth": 1.35 }
 }

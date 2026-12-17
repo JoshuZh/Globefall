@@ -87,7 +87,7 @@ func _process(delta: float) -> void:
 	var mp: MultiplayerAPI = m.multiplayer
 	var players: Node = m.get_node("Players")
 	var s: Node = m.get_node("Session")
-	var photo: bool = s.phase == "photocard"
+	var photo: bool = s.phase == "photocard" or s.phase == "globe"
 	for c: Control in [_info, _crosshair, _wave, _doom_bar, _doom_label, _boss_label, _boss_bar]:
 		c.visible = not photo
 	if photo:
@@ -152,7 +152,12 @@ func _banner_text(s: Node) -> String:
 		"liberation":
 			return "%s LIBERATED!\n%s is finished. Doom -5%%, a free crate each" % [str(get_parent().city.data.get("name", "")).to_upper(), get_parent().city.data.get("ruler", "")]
 		"victory":
+			var run: Node = get_parent().run
+			if run.grades.size() > 0:
+				return "RUN COMPLETE! %d cities freed (%s)\nNew run in %d" % [run.grades.size(), " ".join(PackedStringArray(run.grades)), ceili(maxf(s.timer, 0.0))]
 			return "CITY HELD! All waves cleared\nRestarting in %d" % ceili(maxf(s.timer, 0.0))
+		"active":
+			return get_parent().city.field_weather.status()
 		"run_over":
 			return "RUN OVER: no Second Winds left\nRestarting in %d" % ceili(maxf(s.timer, 0.0))
 	return ""

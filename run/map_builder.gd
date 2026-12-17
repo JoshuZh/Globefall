@@ -23,7 +23,7 @@ static func build(id: String, root: Node3D) -> Dictionary:
 	var geo := Node3D.new()
 	geo.name = "Stage"
 	root.add_child(geo)
-	root.add_to_group(NAV_GROUP)
+	root.add_to_group(_group(root))  # one group per stage, so two stages in one tree (tests) never mix
 	for b: Dictionary in layout.get("blocks", []):
 		var size := _v3(b["size"])
 		var pos := _v3(b["pos"]) + Vector3(0, size.y * 0.5, 0)
@@ -131,7 +131,7 @@ static func _navigation(id: String, root: Node3D, layout: Dictionary) -> void:
 	nav.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nav.geometry_collision_mask = 1
 	nav.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
-	nav.geometry_source_group_name = NAV_GROUP
+	nav.geometry_source_group_name = _group(root)
 	nav.agent_radius = 0.5
 	nav.agent_height = 2.0
 	nav.agent_max_climb = 0.5
@@ -150,3 +150,7 @@ static func _color(colors: Dictionary, entry: Dictionary) -> Color:
 
 static func _v3(a: Array) -> Vector3:
 	return Vector3(float(a[0]), float(a[1]), float(a[2]))
+
+
+static func _group(root: Node3D) -> StringName:
+	return StringName("%s_%d" % [NAV_GROUP, root.get_instance_id()])

@@ -23,6 +23,7 @@ const SNAPSHOT_EVERY: int = 2  # physics ticks
 
 var input_override: PlayerInput = null  # tests set this instead of devices
 var bot: bool = false  # debug autopilot, see run/bot.gd
+var resume: Dictionary = {}  # a saved run to continue (core/save_game.gd), host only
 var run_seed: int = 0
 var stats: Dictionary = {}
 var level_rules: Dictionary = {}
@@ -42,12 +43,16 @@ var _fx_rng: SeededRng
 @onready var economy: Node = $Economy
 @onready var city: Node3D = $City
 @onready var camera: Camera3D = $Camera
+@onready var run: Node = $Run
 
 
 func _ready() -> void:
 	InputSetup.ensure_actions()
 	city.session = session
-	city.load_city("sydney")
+	city.is_replica = not multiplayer.is_server()
+	if multiplayer.is_server():
+		city.hooks = {"damage_player": damage_player, "call_crew": session.add_crew,
+			"fire_rocks": func(f: Vector3, t: Array, c: int) -> void: HostActions.fire_rocks(f, t, c, self)}
 	Toon.apply(self)
 	stats = GameData.class_stats("courier")
 	level_rules = GameData.load_json("rules.json").get("level_up", {})
@@ -61,20 +66,17 @@ func _ready() -> void:
 	var spawn_fx: Node3D = preload("res://run/spawn_fx.gd").new()
 	spawn_fx.session = session
 	add_child(spawn_fx)
-	city.allies.setup(city.data.get("ally", {}), players, enemies, economy, session)
-	city.boss.is_replica = not multiplayer.is_server()
 	economy.setup(players, enemies, session, run_seed, stats)
-	$Quartermaster.global_position = city.set_scene.get_node("ShopSpot").global_position
-	economy.shop_pos = $Quartermaster.global_position
+	run.setup(self)
+	city.ghosts.notify = economy._notify
+	change_city(run.current_city())
+	city.switch_requested.connect(change_city)
 	_fx_rng = SeededRng.new(run_seed).fork("on_hit")
 	if multiplayer.is_server():
 		enemies.hurt = hurt
 		enemies.civilians = city.civilians.live
 		enemies.fire_projectile = projectiles.fire
 		projectiles.hurt = hurt
-		city.boss.damage_player = damage_player
-		city.boss.fire_rocks = func(f: Vector3, t: Array, c: int) -> void: HostActions.fire_rocks(f, t, c, self)
-		city.boss.call_crew = session.add_crew
 		session.phase_changed.connect(func(ph: String) -> void: HostActions.on_phase(ph, self))
 		enemies.enemy_killed.connect(session.on_enemy_killed)
 		enemies.enemy_killed.connect(economy.on_enemy_killed)
@@ -86,6 +88,25 @@ func _ready() -> void:
 		_add_player(1)
 		for id: int in multiplayer.get_peers():
 			_add_player(id)
+		run.after_ready()
+
+
+## Host and clients: swap the stage for another city (M6). The host calls
+## this when the team flies on; clients follow the city id in snapshots.
+func change_city(id: String) -> void:
+	if city.set_scene != null:
+		city.unload()
+	enemies.clear()
+	projectiles.clear()
+	city.load_city(id)
+	Toon.apply(city.set_scene)
+	Toon.apply(city.boss)
+	city.allies.setup(city.data.get("ally", {}), players, enemies, economy, session)
+	$Quartermaster.global_position = city.set_scene.get_node("ShopSpot").global_position
+	economy.shop_pos = $Quartermaster.global_position
+	for p: Node3D in players.get_children():
+		p.position = city.player_spawn(p.get_index())
+		p.velocity = Vector3.ZERO
 
 
 func _physics_process(delta: float) -> void:
@@ -156,15 +177,20 @@ func _step_host(delta: float) -> void:
 		if input.use_item:
 			economy.use_item(id)
 	session.host_step(delta, _inputs)
+	run.host_step()
 	economy.step(delta, _time)
 	var standing: Array = session.standing_players()
 	enemies.step(delta, standing)
 	projectiles.step(delta, standing + city.civilians.live())
 	if city.boss.active:
 		city.boss.step(delta, standing)
+	if session.phase == "active":
+		city.field_weather.host_step(delta, standing, enemies)
+	city.ghosts.step(players)
 	city.allies.step(delta)
 	if _tick % SNAPSHOT_EVERY == 0:
 		var snap: Dictionary = Snapshot.encode(players.get_children(), enemies.encode(), projectiles.encode(), session.encode(), city.encode())
+		snap["r"] = run.encode()
 		for id: int in _connected_ready_peers():
 			_receive_snapshot.rpc_id(id, snap)
 
@@ -206,6 +232,8 @@ func _receive_snapshot(data: Variant) -> void:
 	projectiles.apply_snapshot(s["shots"])
 	session.apply_snapshot(s["session"])
 	city.apply_snapshot(s["city"])
+	if data is Dictionary:
+		run.apply_snapshot(data.get("r"))
 
 
 @rpc("authority", "call_remote", "unreliable")
@@ -219,6 +247,7 @@ func _add_player(id: int) -> void:
 	_spawn(id, players.get_child_count())
 	_pistols[id] = PistolScript.new(stats.get("primary", {}))
 	economy.add_player(id)
+	run.on_player_added(players.get_node(str(id)))
 
 
 func _remove_player(id: int) -> void:

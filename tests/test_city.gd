@@ -6,6 +6,7 @@ const SyncTest := preload("res://tests/test_sync.gd")
 const PhotoGrade := preload("res://run/photo_grade.gd")
 const GameData := preload("res://core/game_data.gd")
 const Heat := preload("res://combat/heat.gd")
+const SaveGame := preload("res://core/save_game.gd")
 
 var _s: RefCounted
 
@@ -90,11 +91,12 @@ func test_boss_slam_hits_only_the_strip() -> void:
 	await _finish()
 
 
-func test_liberation_then_photocard_then_reset() -> void:
+func test_liberation_then_photocard_then_globe() -> void:
 	var s: RefCounted = _env()
 	if await s._setup():
 		var host: Node = s._host_match()
 		var client: Node = s._client_match()
+		host.run.save_path = "user://test_run.json"
 		await _start_wave(host, 3)
 		host.session.doom.value = 10.0
 		host.city.clear_time = 300.0
@@ -117,8 +119,18 @@ func test_liberation_then_photocard_then_reset() -> void:
 		var card: Node = client.get_node("HUD/Photocard")
 		check(await s._wait(func() -> bool: return card.visible and card.saved_path != ""), "photocard not shown or saved")
 		host.session.timer = 0.0
-		check(await s._wait(func() -> bool: return client.session.phase == "intermission" and client.session.wave_index == 0), "run did not restart")
-		check(not card.visible and not cp.posing, "photocard still up after restart")
+		check(await s._wait(func() -> bool: return client.session.phase == "globe" and client.run.options.size() == 2), "client never saw the globe map")
+		check(not card.visible and not cp.posing, "photocard still up on the globe")
+		check(FileAccess.file_exists("user://test_run.json"), "run not saved on the globe")
+		client.run.request_vote.rpc_id(1, "washington")
+		check(await s._wait(func() -> bool: return host.run.votes.size() == 1), "client vote not counted")
+		host.run.request_vote("washington")
+		check(await s._wait(func() -> bool: return client.city.id == "washington" and client.session.phase == "intermission" and client.session.wave_index == 0), "client did not fly to the voted city")
+		check_eq(host.run.route, ["sydney", "washington"], "route")
+		check_near(host.session.doom.value, 5.0, 0.01, "Doom carries to the next city")
+		check_eq(host.economy.inventory(1).counts.size(), 1, "items carry to the next city")
+		check(cp.global_position.distance_to(client.city.player_spawn(0)) < 6.0, "client not at the new spawn")
+		SaveGame.erase("user://test_run.json")
 	await _finish()
 
 

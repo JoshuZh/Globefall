@@ -8,11 +8,12 @@ extends CharacterBody3D
 enum State { DRIVE, SLAM_WINDUP, SLAM_RECOVER, VENTED, ROCK_WINDUP }
 
 const Toon := preload("res://core/toon.gd")
-const MODEL := preload("res://assets/models/pit_king.glb")
+const DEFAULT_MODEL: String = "res://assets/models/pit_king.glb"
 const GRAVITY: float = 20.0
 const SMOOTHING: float = 10.0
 const STOP_RANGE: float = 5.0
 ## Vent centres in Godot space (art_src/sydney.py VENTS, x and z flipped).
+## Other rulers reuse this body and list their own "weak_points" in cities.json.
 const VENTS: Array[Vector3] = [Vector3(1.45, 2.55, 1.9), Vector3(-1.45, 2.55, 1.9)]
 
 var stats: Dictionary = {}
@@ -31,6 +32,7 @@ var damage_player: Callable  # (peer_id: int, amount: float)
 var call_crew: Callable  # (crew: Dictionary)
 var arena_centre: Vector3 = Vector3.ZERO  # it stays in its boss area (set by the city)
 var arena_radius: float = 0.0
+var vents: Array[Vector3] = []  # weak points, model space
 var _rock_t: float = 0.0
 var _model: Node3D
 var _boom: Node3D
@@ -42,13 +44,19 @@ var _flash: float = 0.0
 
 func setup(p_stats: Dictionary) -> void:
 	stats = p_stats
+	vents.assign(VENTS)
+	if stats.has("weak_points"):
+		vents.clear()
+		for w: Array in stats["weak_points"]:
+			vents.append(Vector3(w[0], w[1], w[2]))
 	collision_layer = 0
 	collision_mask = 1
 	var body := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(4.0, 3.2, 5.4)
+	var bs: Array = stats.get("body_size", [4.0, 3.2, 5.4])
+	box.size = Vector3(bs[0], bs[1], bs[2])
 	body.shape = box
-	body.position = Vector3(0, 1.6, 0)
+	body.position = Vector3(0, box.size.y * 0.5, 0)
 	add_child(body)
 	# Camera blocker (layer 8) on every peer, so the view never ends up inside the digger.
 	var cam_block := StaticBody3D.new()
@@ -60,11 +68,11 @@ func setup(p_stats: Dictionary) -> void:
 	cb.position = body.position
 	cam_block.add_child(cb)
 	add_child(cam_block)
-	_model = MODEL.instantiate()
+	_model = (load(str(stats.get("model", DEFAULT_MODEL))) as PackedScene).instantiate()
 	add_child(_model)
 	Toon.apply(_model)
 	_boom = _model.find_child("arm_R", true, false)
-	for i: int in VENTS.size():
+	for i: int in vents.size():
 		var vent := StaticBody3D.new()
 		vent.name = "Vent%d" % i
 		vent.set_meta("boss_part", "vent")
@@ -75,7 +83,8 @@ func setup(p_stats: Dictionary) -> void:
 		vb.size = Vector3(1.0, 0.9, 0.7)
 		s.shape = vb
 		vent.add_child(s)
-		vent.position = VENTS[i]
+		vents[i].z = signf(vents[i].z) * maxf(absf(vents[i].z), box.size.z * 0.5 + 0.1)  # on the surface, not buried in the body box
+		vent.position = vents[i]
 		add_child(vent)
 		var glow := MeshInstance3D.new()
 		var q := QuadMesh.new()
@@ -85,7 +94,7 @@ func setup(p_stats: Dictionary) -> void:
 		mat.albedo_color = Color(1.0, 0.9, 0.3)
 		q.material = mat
 		glow.mesh = q
-		glow.position = VENTS[i] + Vector3(0, 0, 0.36)
+		glow.position = vents[i] + Vector3(0, 0, signf(vents[i].z) * 0.36)
 		add_child(glow)
 		_vent_glow.append(glow)
 	_telegraph = MeshInstance3D.new()
@@ -125,7 +134,7 @@ func deactivate() -> void:
 
 func _set_layers(on: bool) -> void:
 	collision_layer = 4 if on else 0
-	for i: int in VENTS.size():
+	for i: int in vents.size():
 		get_node("Vent%d" % i).collision_layer = 4 if on else 0
 
 

@@ -13,7 +13,7 @@
 		],
 		"boss": {
 			"pit_king": {
-				"hp": 1300, "speed": 2.2, "turn_speed": 0.9,
+				"script": "res://actors/boss_pit_king.gd", "hp": 1300, "speed": 2.2, "turn_speed": 0.9,
 				"slam_damage": 30, "slam_windup": 1.4, "slam_length": 7.5, "slam_width": 3.0, "slam_recover": 1.0,
 				"vent_open_seconds": 5.0, "vent_mult": 3.0, "armour_mult": 0.35,
 				"rock_windup": 1.0, "rock_damage": 12, "rock_speed": 12.0, "rocks": 3, "rocks_phase2": 5, "rock_every": 7.0,
@@ -31,6 +31,83 @@
 			{ "grade": "S", "max_minutes": 9.0, "max_doom": 20.0, "scene": "Clean city, sunshine" },
 			{ "grade": "A", "max_minutes": 12.0, "max_doom": 35.0, "scene": "Light damage" },
 			{ "grade": "B", "max_minutes": 16.0, "max_doom": 55.0, "scene": "Smoke and rubble" },
+			{ "grade": "C", "max_minutes": 9999.0, "max_doom": 101.0, "scene": "Burning ruins" }
+		]
+	},
+	"tokyo": {
+		"name": "Tokyo",
+		"ruler": "Chairman Kurogane",
+		"title": "Thousand Bodies",
+		"scene": "res://levels/tokyo.tscn",
+		"waves": [
+			{ "name": "Wave 1", "budget": 12, "mix": { "grunt": 0.6, "drone": 0.4 } },
+			{ "name": "Wave 2", "budget": 18, "mix": { "grunt": 0.4, "shooter": 0.3, "drone": 0.3 }, "civilians": 3 },
+			{ "name": "Wave 3", "budget": 26, "mix": { "grunt": 0.3, "shooter": 0.3, "brute": 0.2, "drone": 0.2 },
+			  "elite": { "type": "brute", "modifier": "armoured" } },
+			{ "name": "Chairman Kurogane", "budget": 8, "mix": { "grunt": 0.5, "drone": 0.5 }, "boss": "kurogane" }
+		],
+		"boss": {
+			"kurogane": {
+				"_note": "Splits: at each crew_at threshold two drones break off (crew). Weak point: the core under his chest (front), open after a slam.",
+				"script": "res://actors/boss_kurogane.gd", "model": "res://assets/models/kurogane.glb",
+				"body_size": [3.0, 4.4, 3.0], "weak_points": [[0, 1.4, -1.5]],
+				"hp": 1400, "speed": 2.8, "turn_speed": 1.2,
+				"slam_damage": 26, "slam_windup": 1.2, "slam_length": 7.0, "slam_width": 3.0, "slam_recover": 0.9,
+				"vent_open_seconds": 4.5, "vent_mult": 3.0, "armour_mult": 0.35,
+				"rock_windup": 0.9, "rock_damage": 10, "rock_speed": 14.0, "rocks": 3, "rocks_phase2": 4, "rock_every": 6.5,
+				"crew_at": [0.75, 0.5, 0.25], "crew": { "drone": 2 }, "drones_per_split": 2,
+				"extra_player_hp": 0.6
+			}
+		},
+		"weather": { "name": "Typhoon", "gust_every": 12.0, "gust_warn": 1.5, "gust_seconds": 3.0, "gust_push": 5.5 },
+		"ally": {},
+		"civilian": { "hp": 60, "self_damage": 5, "outrage_seconds": 20, "doom_per_harm": 3.0 },
+		"liberation_seconds": 7.0,
+		"photocard_seconds": 14.0,
+		"doom_on_liberation": -5.0,
+		"grades": [
+			{ "grade": "S", "max_minutes": 9.0, "max_doom": 30.0, "scene": "Clean city, sunshine" },
+			{ "grade": "A", "max_minutes": 12.0, "max_doom": 45.0, "scene": "Light damage" },
+			{ "grade": "B", "max_minutes": 16.0, "max_doom": 65.0, "scene": "Smoke and rubble" },
+			{ "grade": "C", "max_minutes": 9999.0, "max_doom": 101.0, "scene": "Burning ruins" }
+		]
+	},
+	"washington": {
+		"name": "Washington",
+		"ruler": "Silas Graves",
+		"title": "The War Auctioneer",
+		"scene": "res://levels/washington.tscn",
+		"waves": [
+			{ "name": "Wave 1", "budget": 12, "mix": { "grunt": 0.7, "shooter": 0.3 } },
+			{ "name": "Wave 2", "budget": 18, "mix": { "grunt": 0.5, "shooter": 0.5 }, "civilians": 3 },
+			{ "name": "Wave 3", "budget": 26, "mix": { "grunt": 0.3, "shooter": 0.4, "brute": 0.3 },
+			  "elite": { "type": "shooter", "modifier": "armoured" } },
+			{ "name": "Silas Graves", "budget": 8, "mix": { "grunt": 0.5, "shooter": 0.5 }, "boss": "graves" }
+		],
+		"boss": {
+			"graves": {
+				"_note": "Buys reinforcements: every buy_every s the bell rings for ring_seconds, then the buy squad arrives. Hitting the lamp (weak point, open while ringing and after a slam) cancels the purchase.",
+				"script": "res://actors/boss_graves.gd", "model": "res://assets/models/graves.glb",
+				"body_size": [3.4, 4.4, 3.4], "weak_points": [[0, 4.6, -1.0]],
+				"hp": 1350, "speed": 2.0, "turn_speed": 0.9,
+				"slam_damage": 28, "slam_windup": 1.4, "slam_length": 7.5, "slam_width": 3.4, "slam_recover": 1.0,
+				"vent_open_seconds": 4.0, "vent_mult": 3.0, "armour_mult": 0.35,
+				"rock_windup": 1.0, "rock_damage": 12, "rock_speed": 12.0, "rocks": 3, "rocks_phase2": 5, "rock_every": 8.0,
+				"crew_at": [0.5], "crew": { "brute": 1, "grunt": 2 },
+				"buy_every": 18.0, "ring_seconds": 3.0, "buy_max": 4, "buy": { "grunt": 2, "shooter": 2 },
+				"extra_player_hp": 0.6
+			}
+		},
+		"weather": { "name": "Thunderstorm", "strike_every": 9.0, "strike_warn": 1.6, "strike_radius": 3.5, "strike_damage": 25 },
+		"ally": {},
+		"civilian": { "hp": 60, "self_damage": 5, "outrage_seconds": 20, "doom_per_harm": 3.0 },
+		"liberation_seconds": 7.0,
+		"photocard_seconds": 14.0,
+		"doom_on_liberation": -5.0,
+		"grades": [
+			{ "grade": "S", "max_minutes": 9.0, "max_doom": 40.0, "scene": "Clean city, sunshine" },
+			{ "grade": "A", "max_minutes": 12.0, "max_doom": 55.0, "scene": "Light damage" },
+			{ "grade": "B", "max_minutes": 16.0, "max_doom": 75.0, "scene": "Smoke and rubble" },
 			{ "grade": "C", "max_minutes": 9999.0, "max_doom": 101.0, "scene": "Burning ruins" }
 		]
 	}

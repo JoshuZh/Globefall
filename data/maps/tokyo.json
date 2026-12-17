@@ -1,0 +1,71 @@
+{
+	"_note": "Tokyo stage (M6): a neon district under a raised expressway. Same zone layout as Sydney: safe zone south, boss area north. See sydney.json for the format.",
+	"size": [170, 170],
+	"safe_zone": { "pos": [0, 0, 58], "radius": 12 },
+	"boss_area": { "pos": [0, 0, -58], "radius": 26 },
+	"colors": {
+		"ground": [0.22, 0.21, 0.3], "wall": [0.3, 0.24, 0.36], "deck": [0.45, 0.45, 0.52],
+		"shrine": [0.55, 0.25, 0.25], "roof": [0.35, 0.3, 0.4], "concrete": [0.55, 0.54, 0.58], "safe": [0.25, 0.75, 0.7]
+	},
+	"blocks": [
+		{ "name": "Ground", "pos": [0, -0.5, 0], "size": [180, 0.5, 180], "color": "ground" },
+		{ "name": "WallN", "pos": [0, 0, -87], "size": [180, 14, 6], "color": "wall" },
+		{ "name": "WallS", "pos": [0, 0, 87], "size": [180, 14, 6], "color": "wall" },
+		{ "name": "WallW", "pos": [-87, 0, 0], "size": [6, 14, 180], "color": "wall" },
+		{ "name": "WallE", "pos": [87, 0, 0], "size": [6, 14, 180], "color": "wall" },
+		{ "name": "Expressway", "pos": [0, 5, -10], "size": [120, 1, 8], "color": "deck" },
+		{ "name": "RailN", "pos": [0, 6, -14], "size": [120, 0.9, 0.4], "color": "concrete" },
+		{ "name": "Pillar1", "pos": [-40, 0, -10], "size": [1.4, 5, 1.4], "color": "concrete" },
+		{ "name": "Pillar2", "pos": [-20, 0, -10], "size": [1.4, 5, 1.4], "color": "concrete" },
+		{ "name": "Pillar3", "pos": [0, 0, -10], "size": [1.4, 5, 1.4], "color": "concrete" },
+		{ "name": "Pillar4", "pos": [20, 0, -10], "size": [1.4, 5, 1.4], "color": "concrete" },
+		{ "name": "Pillar5", "pos": [40, 0, -10], "size": [1.4, 5, 1.4], "color": "concrete" },
+		{ "name": "ShrineHill", "pos": [-50, 0, 30], "size": [28, 3, 24], "color": "shrine" },
+		{ "name": "Gate", "pos": [-50, 3, 30], "size": [6, 4, 1], "color": "shrine" },
+		{ "name": "Rooftop", "pos": [48, 0, 32], "size": [22, 7, 18], "color": "roof" },
+		{ "name": "Cover1", "pos": [-6, 0, 10], "size": [3, 1.2, 1], "color": "concrete" },
+		{ "name": "Cover2", "pos": [10, 0, 2], "size": [1, 1.2, 3], "color": "concrete" },
+		{ "name": "Cover3", "pos": [0, 0, -34], "size": [3, 1.2, 1], "color": "concrete" },
+		{ "name": "Cover4", "pos": [-10, 0, -50], "size": [3, 1.2, 1], "color": "concrete" },
+		{ "name": "Cover5", "pos": [10, 0, -48], "size": [1, 1.2, 3], "color": "concrete" },
+		{ "name": "Cover6", "pos": [-20, 6, -10], "size": [3, 1.2, 1], "color": "concrete" },
+		{ "name": "Cover7", "pos": [25, 6, -10], "size": [3, 1.2, 1], "color": "concrete" },
+		{ "name": "Cover8", "pos": [44, 7, 30], "size": [1, 1.2, 3], "color": "concrete" }
+	],
+	"ramps": [
+		{ "name": "ExpressWest", "from": [-56, 0, 14], "to": [-56, 6, -6], "width": 6, "color": "deck" },
+		{ "name": "ExpressEast", "from": [56, 0, 14], "to": [56, 6, -6], "width": 6, "color": "deck" },
+		{ "name": "ShrineSteps", "from": [-28, 0, 30], "to": [-36, 3, 30], "width": 6, "color": "shrine" },
+		{ "name": "RoofStair", "from": [48, 0, 56], "to": [48, 7, 41], "width": 5, "color": "roof" }
+	],
+	"models": [
+		{ "model": "ministry", "pos": [0, 0, -74], "rot": 180, "box": [10, 9.5, 9] },
+		{ "model": "pagoda_tower", "pos": [-30, 0, -44], "rot": 90, "box": [7, 14, 7] },
+		{ "model": "pagoda_tower", "pos": [30, 0, -44], "rot": -90, "box": [7, 14, 7] },
+		{ "model": "pagoda_tower", "pos": [-70, 0, -40], "rot": 90, "box": [7, 14, 7] },
+		{ "model": "pagoda_tower", "pos": [70, 0, -30], "rot": -90, "box": [7, 14, 7] },
+		{ "model": "pagoda_tower", "pos": [-22, 0, 44], "rot": 90, "box": [7, 14, 7] },
+		{ "model": "shophouse", "pos": [20, 0, 22], "rot": -90, "box": [6, 6.7, 5] },
+		{ "model": "shophouse", "pos": [-14, 0, 20], "rot": 90, "box": [6, 6.7, 5] },
+		{ "model": "vending_stall", "pos": [-8, 0, 30], "box": [2.6, 2.2, 1] },
+		{ "model": "vending_stall", "pos": [10, 0, 40], "rot": 180, "box": [2.6, 2.2, 1] },
+		{ "model": "vending_stall", "pos": [-30, 0, 4], "rot": 90, "box": [2.6, 2.2, 1] },
+		{ "model": "vending_stall", "pos": [32, 0, 6], "rot": -90, "box": [2.6, 2.2, 1] },
+		{ "model": "vending_stall", "pos": [-60, 3, 24], "box": [2.6, 2.2, 1] },
+		{ "model": "maple_tree", "pos": [-58, 3, 38], "cylinder": [0.3, 3.0] },
+		{ "model": "maple_tree", "pos": [-42, 3, 38], "cylinder": [0.3, 3.0] },
+		{ "model": "maple_tree", "pos": [-58, 3, 22], "cylinder": [0.3, 3.0] },
+		{ "model": "maple_tree", "pos": [-12, 0, -24], "cylinder": [0.3, 3.0] },
+		{ "model": "maple_tree", "pos": [14, 0, -26], "cylinder": [0.3, 3.0] },
+		{ "model": "maple_tree", "pos": [-66, 0, -64], "cylinder": [0.3, 3.0] },
+		{ "model": "maple_tree", "pos": [66, 0, -62], "cylinder": [0.3, 3.0] },
+		{ "model": "maple_tree", "pos": [-70, 0, 60], "cylinder": [0.3, 3.0] },
+		{ "model": "maple_tree", "pos": [70, 0, 64], "cylinder": [0.3, 3.0] },
+		{ "model": "maple_tree", "pos": [26, 0, 50], "cylinder": [0.3, 3.0] }
+	],
+	"spawn_points": [
+		[-32, 0, 48], [40, 0, -34], [-50, 3, 30], [48, 7, 32], [-40, 6, -10], [40, 6, -10],
+		[0, 0, -28], [-26, 0, -60], [30, 0, 10], [-62, 0, 50], [62, 0, 52], [0, 0, 22],
+		[0, 6, -10], [-62, 0, -55], [62, 0, -55], [72, 0, 0]
+	]
+}

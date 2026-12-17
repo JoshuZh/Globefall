@@ -1,0 +1,65 @@
+{
+	"_note": "Washington stage (M6): a long lawn with a central mound and obelisk, a terrace to the west and a two-tier car park to the east. Safe zone south, boss area north by the Exchange Hall. See sydney.json for the format.",
+	"size": [170, 170],
+	"safe_zone": { "pos": [0, 0, 58], "radius": 12 },
+	"boss_area": { "pos": [0, 0, -58], "radius": 26 },
+	"colors": {
+		"ground": [0.33, 0.38, 0.3], "wall": [0.42, 0.4, 0.38], "stone": [0.7, 0.66, 0.58],
+		"pool": [0.25, 0.35, 0.5], "park": [0.45, 0.45, 0.5], "concrete": [0.55, 0.54, 0.58], "safe": [0.25, 0.75, 0.7]
+	},
+	"blocks": [
+		{ "name": "Ground", "pos": [0, -0.5, 0], "size": [180, 0.5, 180], "color": "ground" },
+		{ "name": "WallN", "pos": [0, 0, -87], "size": [180, 10, 6], "color": "wall" },
+		{ "name": "WallS", "pos": [0, 0, 87], "size": [180, 10, 6], "color": "wall" },
+		{ "name": "WallW", "pos": [-87, 0, 0], "size": [6, 10, 180], "color": "wall" },
+		{ "name": "WallE", "pos": [87, 0, 0], "size": [6, 10, 180], "color": "wall" },
+		{ "name": "Pool", "pos": [0, 0, 30], "size": [10, 0.15, 30], "color": "pool" },
+		{ "name": "Mound", "pos": [0, 0, -12], "size": [18, 2.5, 18], "color": "stone" },
+		{ "name": "Terrace", "pos": [-52, 0, -10], "size": [30, 4, 40], "color": "stone" },
+		{ "name": "ParkLower", "pos": [50, 0, 10], "size": [26, 4, 30], "color": "park" },
+		{ "name": "ParkUpper", "pos": [54, 4, 4], "size": [14, 4, 16], "color": "park" },
+		{ "name": "Cover1", "pos": [-12, 0, 12], "size": [3, 1.2, 1], "color": "concrete" },
+		{ "name": "Cover2", "pos": [12, 0, 6], "size": [1, 1.2, 3], "color": "concrete" },
+		{ "name": "Cover3", "pos": [0, 0, -34], "size": [3, 1.2, 1], "color": "concrete" },
+		{ "name": "Cover4", "pos": [-10, 0, -50], "size": [3, 1.2, 1], "color": "concrete" },
+		{ "name": "Cover5", "pos": [10, 0, -48], "size": [1, 1.2, 3], "color": "concrete" },
+		{ "name": "Cover6", "pos": [-46, 4, -18], "size": [3, 1.2, 1], "color": "concrete" },
+		{ "name": "Cover7", "pos": [44, 4, 20], "size": [1, 1.2, 3], "color": "concrete" }
+	],
+	"ramps": [
+		{ "name": "MoundSouth", "from": [0, 0, 6], "to": [0, 2.5, -3], "width": 6, "color": "stone" },
+		{ "name": "MoundNorth", "from": [0, 0, -30], "to": [0, 2.5, -21], "width": 6, "color": "stone" },
+		{ "name": "TerraceEast", "from": [-24, 0, 4], "to": [-37, 4, 4], "width": 6, "color": "stone" },
+		{ "name": "TerraceSouth", "from": [-52, 0, 24], "to": [-52, 4, 10], "width": 6, "color": "stone" },
+		{ "name": "ParkWest", "from": [24, 0, 18], "to": [37, 4, 18], "width": 6, "color": "park" },
+		{ "name": "ParkStair", "from": [52, 4, 22], "to": [52, 8, 12], "width": 5, "color": "park" }
+	],
+	"models": [
+		{ "model": "exchange_hall", "pos": [0, 0, -76], "rot": 180, "box": [16, 10, 10] },
+		{ "model": "obelisk", "pos": [0, 2.5, -12], "box": [3, 14, 3] },
+		{ "model": "apartment", "pos": [-24, 0, -42], "rot": 90, "box": [7, 15, 6] },
+		{ "model": "apartment", "pos": [24, 0, -44], "rot": -90, "box": [7, 15, 6] },
+		{ "model": "shophouse", "pos": [-20, 0, 30], "rot": 90, "box": [6, 6.7, 5] },
+		{ "model": "shophouse", "pos": [20, 0, 34], "rot": -90, "box": [6, 6.7, 5] },
+		{ "model": "barricade", "pos": [-30, 0, -24], "box": [3, 1.1, 0.6] },
+		{ "model": "barricade", "pos": [30, 0, -26], "box": [3, 1.1, 0.6] },
+		{ "model": "barricade", "pos": [-6, 0, -40], "rot": 90, "box": [3, 1.1, 0.6] },
+		{ "model": "barricade", "pos": [62, 0, -20], "box": [3, 1.1, 0.6] },
+		{ "model": "oak_tree", "pos": [-12, 0, 44], "cylinder": [0.4, 3.0] },
+		{ "model": "oak_tree", "pos": [12, 0, 46], "cylinder": [0.4, 3.0] },
+		{ "model": "oak_tree", "pos": [-12, 0, 20], "cylinder": [0.4, 3.0] },
+		{ "model": "oak_tree", "pos": [12, 0, 20], "cylinder": [0.4, 3.0] },
+		{ "model": "oak_tree", "pos": [-60, 4, -24], "cylinder": [0.4, 3.0] },
+		{ "model": "oak_tree", "pos": [-44, 4, 2], "cylinder": [0.4, 3.0] },
+		{ "model": "oak_tree", "pos": [-66, 0, -64], "cylinder": [0.4, 3.0] },
+		{ "model": "oak_tree", "pos": [66, 0, -62], "cylinder": [0.4, 3.0] },
+		{ "model": "oak_tree", "pos": [-70, 0, 50], "cylinder": [0.4, 3.0] },
+		{ "model": "oak_tree", "pos": [70, 0, 52], "cylinder": [0.4, 3.0] },
+		{ "model": "oak_tree", "pos": [34, 0, -6], "cylinder": [0.4, 3.0] }
+	],
+	"spawn_points": [
+		[-40, 0, 32], [40, 0, -34], [-52, 4, -10], [46, 4, 18], [54, 8, 4], [6, 2.5, -12],
+		[0, 0, -28], [-26, 0, -60], [30, 0, 0], [-62, 0, 50], [62, 0, 50], [0, 0, 20],
+		[-70, 0, 0], [-62, 0, -55], [62, 0, -55], [72, 0, 34]
+	]
+}

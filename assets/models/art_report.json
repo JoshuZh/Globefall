@@ -6,6 +6,13 @@
     "problems": [],
     "tris": 1064
   },
+  "barricade": {
+    "floating": [],
+    "kind": "prop",
+    "parts": 2,
+    "problems": [],
+    "tris": 24
+  },
   "blade": {
     "floating": [],
     "kind": "prop",
@@ -41,12 +48,33 @@
     "problems": [],
     "tris": 908
   },
+  "drone": {
+    "floating": [],
+    "kind": "enemy",
+    "parts": 12,
+    "problems": [],
+    "tris": 368
+  },
+  "exchange_hall": {
+    "floating": [],
+    "kind": "building",
+    "parts": 19,
+    "problems": [],
+    "tris": 728
+  },
   "fire": {
     "floating": [],
     "kind": "prop",
     "parts": 5,
     "problems": [],
     "tris": 52
+  },
+  "graves": {
+    "floating": [],
+    "kind": "boss",
+    "parts": 21,
+    "problems": [],
+    "tris": 420
   },
   "grunt": {
     "floating": [],
@@ -76,12 +104,47 @@
     "problems": [],
     "tris": 492
   },
+  "kurogane": {
+    "floating": [],
+    "kind": "boss",
+    "parts": 41,
+    "problems": [],
+    "tris": 804
+  },
+  "maple_tree": {
+    "floating": [],
+    "kind": "prop",
+    "parts": 6,
+    "problems": [],
+    "tris": 124
+  },
   "ministry": {
     "floating": [],
     "kind": "building",
     "parts": 36,
     "problems": [],
     "tris": 548
+  },
+  "oak_tree": {
+    "floating": [],
+    "kind": "prop",
+    "parts": 5,
+    "problems": [],
+    "tris": 104
+  },
+  "obelisk": {
+    "floating": [],
+    "kind": "prop",
+    "parts": 3,
+    "problems": [],
+    "tris": 44
+  },
+  "pagoda_tower": {
+    "floating": [],
+    "kind": "building",
+    "parts": 23,
+    "problems": [],
+    "tris": 276
   },
   "pit_king": {
     "floating": [],
@@ -131,6 +194,13 @@
     "parts": 5,
     "problems": [],
     "tris": 100
+  },
+  "vending_stall": {
+    "floating": [],
+    "kind": "prop",
+    "parts": 7,
+    "problems": [],
+    "tris": 84
   },
   "water_tank": {
     "floating": [],

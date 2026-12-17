@@ -31,7 +31,7 @@ func has_roo(peer: int) -> bool:
 
 
 func near_keeper(p: Node3D) -> bool:
-	return p != null and p.position.distance_to(keeper_pos) <= KEEPER_RANGE
+	return p != null and not stats.is_empty() and p.position.distance_to(keeper_pos) <= KEEPER_RANGE
 
 
 func clear() -> void:

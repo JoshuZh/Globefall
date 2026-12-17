@@ -12,6 +12,11 @@
 		"model": "brute", "hp": 160, "speed": 2.6, "damage": 22, "xp": 20, "cost": 4, "cash": 10,
 		"attack": "slam", "range": 2.8, "reach": 3.2, "windup": 1.2, "recover": 1.6, "radius": 0.8, "charge_mult": 1.7
 	},
+	"drone": {
+		"_note": "M6 Tokyo: Kurogane's split-off drones. Fast, fragile, melee dive.",
+		"model": "drone", "hp": 22, "speed": 6.2, "damage": 7, "xp": 4, "cost": 1, "cash": 2,
+		"attack": "melee", "range": 1.8, "reach": 2.2, "windup": 0.45, "recover": 0.8, "radius": 0.45
+	},
 	"awareness": {
 		"_note": "M5A: enemies patrol until they see (sight m, cone_deg either side of facing) or hear (hear m, gunshots within noise_radius) a player. Crouching cuts sight to crouch_sight and makes you silent. They give up after lose_after s unseen, or past leash m from home. hunt_after: unaware groups come looking after this many s.",
 		"sight": 30.0, "hear": 8.0, "cone_deg": 70.0, "crouch_sight": 0.6, "alert_time": 0.6,

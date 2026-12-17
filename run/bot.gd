@@ -17,9 +17,10 @@ static func input(m: Node, time: float) -> PlayerInput:
 	var goal: Vector3 = me.global_position
 	var stand_off: float = 11.0
 	if boss.active and (target == null or boss.vents_open() or me.global_position.distance_to(boss.global_position) < 25.0):
-		target = boss.get_node("Vent%d" % (m.multiplayer.get_unique_id() % 2)) if boss.vents_open() else boss
-		# Vents open: run round to the back. Otherwise keep out of the slam strip.
-		goal = boss.global_position + Basis(Vector3.UP, boss.yaw) * (Vector3(0, 0, 8.0) if boss.vents_open() else Vector3(9.0 * (1 if me.peer_id % 2 == 0 else -1), 0, -2.0))
+		var vent: Node3D = boss.get_node_or_null("Vent%d" % (m.multiplayer.get_unique_id() % 2))
+		target = (vent if vent != null else boss.get_node("Vent0")) if boss.vents_open() else boss
+		# Weak point open: stand off on its side (back or front). Otherwise keep out of the slam strip.
+		goal = boss.global_position + Basis(Vector3.UP, boss.yaw) * (Vector3(0, 0, signf(boss.get_node("Vent0").position.z) * 8.0) if boss.vents_open() else Vector3(9.0 * (1 if me.peer_id % 2 == 0 else -1), 0, -2.0))
 		stand_off = 1.0
 	elif target != null:
 		goal = target.global_position
@@ -50,6 +51,8 @@ static func input(m: Node, time: float) -> PlayerInput:
 	input.sprint = dir != Vector3.ZERO and not can_see
 	input.crouch = input.sprint and fmod(time + me.peer_id % 7, 6.0) < 0.5  # a slide now and then
 	_finish_boss(m)
+	if m.session.phase == "globe" and not m.run.votes.has(m.multiplayer.get_unique_id()) and not m.run.options.is_empty() and fmod(time, 1.0) < 0.05:
+		m.run.request_vote.rpc_id(1, m.run.options[m.multiplayer.get_unique_id() % m.run.options.size()])
 	if m.session.phase == "intermission":
 		_shop(m, me, input, time)
 	m.camera.yaw = input.yaw

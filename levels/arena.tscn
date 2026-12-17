@@ -17,6 +17,9 @@
 [ext_resource type="Script" path="res://run/civilians.gd" id="18"]
 [ext_resource type="Script" path="res://run/allies.gd" id="19"]
 [ext_resource type="Script" path="res://ui/photocard.gd" id="20"]
+[ext_resource type="Script" path="res://run/run_flow.gd" id="21"]
+[ext_resource type="Script" path="res://run/ghosts.gd" id="22"]
+[ext_resource type="Script" path="res://ui/globe_map.gd" id="23"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("5")
@@ -74,6 +77,12 @@ script = ExtResource("18")
 [node name="Allies" type="Node3D" parent="City"]
 script = ExtResource("19")
 
+[node name="Ghosts" type="Node3D" parent="City"]
+script = ExtResource("22")
+
+[node name="Run" type="Node" parent="."]
+script = ExtResource("21")
+
 [node name="Economy" type="Node" parent="."]
 script = ExtResource("13")
 
@@ -111,3 +120,6 @@ script = ExtResource("16")
 
 [node name="Photocard" type="Control" parent="HUD"]
 script = ExtResource("20")
+
+[node name="Globe" type="Control" parent="HUD"]
+script = ExtResource("23")

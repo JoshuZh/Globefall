@@ -5,14 +5,16 @@ extends Node
 
 signal phase_changed(phase: String)
 signal run_reset
+signal city_finished  # photocard over (run/run_flow.gd decides what is next)
 
 const GameData := preload("res://core/game_data.gd")
 const SeededRng := preload("res://core/rng.gd")
 const DoomScript := preload("res://run/doom.gd")
 const WavePlan := preload("res://run/wave_plan.gd")
-const PHASES: Array[String] = ["intermission", "active", "victory", "run_over", "liberation", "photocard"]
+const PHASES: Array[String] = ["intermission", "active", "victory", "run_over", "liberation", "photocard", "globe"]
 const Director := preload("res://run/director.gd")
 const Brain := preload("res://actors/enemy_brain.gd")
+const TeamInputs := preload("res://run/team_inputs.gd")
 
 var phase: String = "intermission"
 var wave_index: int = 0
@@ -94,14 +96,14 @@ func host_step(delta: float, inputs: Dictionary) -> void:
 		city.tick(delta)
 	match phase:
 		"intermission":
-			_ready_step(inputs)
+			TeamInputs.ready_step(self, inputs)
 			if timer <= 0.0:
 				_start_wave()
 		"active":
 			doom.tick_combat(delta)
 			enemies.damage_mult = doom.enemy_damage_mult()
 			_spawn_step(delta)
-			_revive_step(delta, inputs)
+			TeamInputs.revive_step(self, delta, inputs)
 			if players.get_child_count() > 0 and standing_players().is_empty():
 				_team_wiped()
 			elif remaining() == 0:
@@ -109,7 +111,13 @@ func host_step(delta: float, inputs: Dictionary) -> void:
 		"liberation":
 			if timer <= 0.0:
 				_set_phase("photocard", float(city.data.get("photocard_seconds", 14.0)))
-		"victory", "run_over", "photocard":
+		"photocard":
+			if timer <= 0.0:
+				if city_finished.get_connections().is_empty():
+					reset_run()
+				else:
+					city_finished.emit()  # run/run_flow.gd: globe map or run complete
+		"victory", "run_over":
 			if timer <= 0.0:
 				reset_run()
 	enemies_left = remaining()
@@ -202,29 +210,6 @@ func _spawn_group() -> void:
 		markers.append({"type": next["type"], "elite": next["elite"], "pos": pos + Vector3(0, 0.1, 0), "t": 0.0, "home": centre, "alert": at is Vector3})
 
 
-func _revive_step(delta: float, inputs: Dictionary) -> void:
-	var death: Dictionary = rules.get("death", {})
-	var need: float = float(death.get("revive_seconds", 4.0))
-	var reach: float = float(death.get("revive_range", 2.2))
-	for p: Node3D in players.get_children():
-		if not p.downed:
-			continue
-		var helped: bool = false
-		for q: Node3D in standing_players():
-			var input: PlayerInput = inputs.get(q.peer_id)
-			if input != null and input.interact and q.position.distance_to(p.position) <= reach:
-				helped = true
-		if helped:
-			p.revive += delta
-			if p.revive >= need:
-				p.revive_up(float(death.get("revive_hp_fraction", 0.5)))
-		else:
-			p.revive = 0.0
-			p.bleed += delta
-			if p.bleed >= float(death.get("bleed_out_seconds", 20.0)):
-				p.bleed_out()
-
-
 func _team_wiped() -> void:
 	if second_winds > 0:
 		second_winds -= 1
@@ -291,11 +276,21 @@ func _set_phase(p: String, t: float) -> void:
 
 
 ## Everyone pressed G: start the wave in 3 s.
-func _ready_step(inputs: Dictionary) -> void:
+## Run flow (M6): the globe map between cities.
+func go_to_globe(seconds: float) -> void:
+	_clear_field()
+	_set_phase("globe", seconds)
+
+
+## Run flow: a new city's first intermission. Doom, levels and loot carry on.
+func start_city() -> void:
+	wave_index = 0
+	_clear_field()
 	for p: Node in players.get_children():
-		var input: PlayerInput = inputs.get(p.peer_id)
-		if input != null and input.ready:
-			ready_peers[p.peer_id] = true
-	ready_count = ready_peers.size()
-	if ready_count >= players.get_child_count() and players.get_child_count() > 0:
-		timer = minf(timer, 3.0)
+		_restore(p, 1.0, true)
+	_set_phase("intermission", float(waves.get("first_intermission", 6.0)))
+
+
+func set_run_complete(seconds: float) -> void:
+	_clear_field()
+	_set_phase("victory", seconds)

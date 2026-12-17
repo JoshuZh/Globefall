@@ -2,15 +2,18 @@ extends Node
 ## Entry point. Host / Join menu (placeholder UI). Shortcuts after `--`:
 ##   --host          host straight away
 ##   --join <ip>     join straight away
+##   --continue      host the saved run (user://run.json)
 ##   --bot           debug: auto-move, shoot and print SYNC lines
 
 const ArenaScene := preload("res://levels/arena.tscn")
 const InputSetup := preload("res://core/input_setup.gd")
+const SaveGame := preload("res://core/save_game.gd")
 
 var _menu: Control
 var _address: LineEdit
 var _status: Label
 var _bot: bool = false
+var _resume: Dictionary = {}
 
 
 func _ready() -> void:
@@ -21,7 +24,9 @@ func _ready() -> void:
 	Net.disconnected.connect(func() -> void: _end_match("Host left the game."))
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	_bot = args.has("--bot")
-	if args.has("--host"):
+	if args.has("--continue"):
+		_on_continue()
+	elif args.has("--host"):
 		_on_host()
 	elif args.has("--join"):
 		var i: int = args.find("--join")
@@ -39,6 +44,12 @@ func _on_host() -> void:
 	_start_match()
 
 
+## Host a saved run (written on the globe map between cities).
+func _on_continue() -> void:
+	_resume = SaveGame.load_run(SaveGame.RUN_PATH)
+	_on_host()
+
+
 func _on_join() -> void:
 	var err: Error = Net.join(_address.text.strip_edges())
 	if err != OK:
@@ -54,6 +65,8 @@ func _start_match() -> void:
 	var arena: Node = ArenaScene.instantiate()
 	arena.name = "Match"
 	arena.set("bot", _bot)
+	arena.set("resume", _resume)
+	_resume = {}
 	add_child(arena)
 	_menu.hide()
 
@@ -79,13 +92,19 @@ func _build_menu() -> void:
 	_menu.custom_minimum_size = Vector2(320, 0)
 	layer.add_child(_menu)
 	var title := Label.new()
-	title.text = "GLOBEFALL  (M1 test build)"
+	title.text = "GLOBEFALL  (M6 test build)"
 	title.add_theme_font_size_override("font_size", 28)
 	_menu.add_child(title)
 	var host := Button.new()
 	host.text = "Host game"
 	host.pressed.connect(_on_host)
 	_menu.add_child(host)
+	var saved: Dictionary = SaveGame.load_run(SaveGame.RUN_PATH)
+	if not saved.is_empty():
+		var cont := Button.new()
+		cont.text = "Continue run (%d cities freed)" % (saved.get("grades", []) as Array).size()
+		cont.pressed.connect(_on_continue)
+		_menu.add_child(cont)
 	_address = LineEdit.new()
 	_address.text = "127.0.0.1"
 	_address.placeholder_text = "Host IP address"

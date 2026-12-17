@@ -1,0 +1,9 @@
+{
+	"_note": "M6 run structure: a run frees cities_per_run cities, starting at start; after each photocard the team votes on the next stop on the globe. Pins: [latitude, longitude] for the globe map.",
+	"cities_per_run": 3,
+	"start": "sydney",
+	"pool": ["sydney", "tokyo", "washington"],
+	"globe_seconds": 25.0,
+	"run_complete_seconds": 14.0,
+	"pins": { "sydney": [-33.9, 151.2], "tokyo": [35.7, 139.7], "washington": [38.9, -77.0] }
+}
