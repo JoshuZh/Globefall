@@ -13,3 +13,8 @@
 - Regional radio stations in vehicles.
 
 - Shooters looking for cover (M5A asked for it; they only hold range for now).
+- Tokyo and Washington animal keepers / hired allies (Sydney's boxing roo only so far).
+- Black-market blimp and stowaway flight events (6A built pirates, fire, turbulence, distress).
+- Conscription order could also draft civilians as fighters.
+- Souvenirs on class abilities (secondary, special, dodge) once classes exist; they bend the pistol, orbit and slide for now.
+- Vehicles for Tokyo (hover bike) and Washington (armoured food truck); only the Sydney ute is built.

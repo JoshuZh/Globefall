@@ -56,7 +56,6 @@ static func input(m: Node, time: float) -> PlayerInput:
 	input.move = Vector2(local.x, -local.z)
 	input.sprint = dir != Vector3.ZERO and not can_see
 	input.crouch = input.sprint and fmod(time + me.peer_id % 7, 6.0) < 0.5  # a slide now and then
-	_ride(m, me, input, time)
 	_finish_boss(m)
 	if m.session.phase == "globe" and m.session.timer < 17.0 and not m.run.votes.has(m.multiplayer.get_unique_id()) and not m.run.options.is_empty() and fmod(time, 1.0) < 0.05:
 		m.run.request_vote.rpc_id(1, m.run.options[m.multiplayer.get_unique_id() % m.run.options.size()])
@@ -64,19 +63,22 @@ static func input(m: Node, time: float) -> PlayerInput:
 			m.run.request_order.rpc_id(1, m.run.rules.offers[m.multiplayer.get_unique_id() % m.run.rules.offers.size()])
 	if m.session.phase == "intermission":
 		_shop(m, me, input, time)
+	_ride(m, me, input, time)  # after the shop, so it wins in the break after wave 1
 	m.camera.yaw = input.yaw
 	input.pitch = m.camera.pitch
 	return input
 
 
 ## On the plane: put out fires, strap cargo, else patch the hull.
-## Wave-1 intermission in a city with a vehicle: get in, the driver
+## The break after wave 1, in a city with a vehicle: get in, the driver
 ## circles, and everyone gets out when the wave starts (exercises 6D sync).
 static func _ride(m: Node, me: Node3D, input: PlayerInput, time: float) -> void:
 	var v: Node3D = m.city.vehicle
-	if v == null or v.broken or m.session.wave_index != 0:
+	if v == null or v.broken or m.session.wave_index != 1:
 		return
-	var want_in: bool = m.session.phase == "intermission" and m.session.timer > 6.0
+	var want_in: bool = m.session.phase == "intermission" and m.session.timer > 8.0
+	if want_in:
+		input.ready = false  # take the ute for a spin before wave 2
 	if want_in != me.riding:
 		input.interact = fmod(time, 0.5) < 0.25  # E as presses, not held
 		if not me.riding:

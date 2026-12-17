@@ -129,7 +129,7 @@ def exchange_hall():
     for i in range(7):
         g.tube(0.4, 0.45, 6.0, "paper", (-6.0 + i * 2.0, 4.0, 4.0), segs=8)
     g.box(15.0, 0.8, 1.8, "plaster", (0, 7.4, 3.8))
-    g.taper(0.4, 15.0, 1.6, 1.8, "cream", (0, 8.6, 3.8))
+    g.taper(0.4, 15.0, 1.6, 0.12, "cream", (0, 8.6, 3.8))  # d scales depth: 15 x 0.12 = 1.8 m
     g.tube(4.0, 4.0, 2.0, "cream", (0, 9.0, -0.5), segs=12)
     g.ball(4.0, "paper", (0, 10.0, -0.5), detail=2, scale=(1.0, 0.8, 1.0))
     g.tube(0.4, 0.2, 1.6, "gold", (0, 13.6, -0.5), segs=6)
