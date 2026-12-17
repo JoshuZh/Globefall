@@ -11,10 +11,11 @@ var pitch: float = 0.0
 var jump: bool = false
 var sprint: bool = false
 var fire: bool = false
+var interact: bool = false
 
 
 func to_array() -> Array:
-	var flags: int = int(jump) | (int(sprint) << 1) | (int(fire) << 2)
+	var flags: int = int(jump) | (int(sprint) << 1) | (int(fire) << 2) | (int(interact) << 3)
 	return [move.x, move.y, yaw, pitch, flags]
 
 
@@ -36,4 +37,5 @@ static func from_array(data: Variant) -> PlayerInput:
 	input.jump = flags & 1 != 0
 	input.sprint = flags & 2 != 0
 	input.fire = flags & 4 != 0
+	input.interact = flags & 8 != 0
 	return input

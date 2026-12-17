@@ -1,34 +1,42 @@
 extends Node3D
-## One arena session. The host simulates every player from their inputs and
-## sends snapshots; clients send inputs and draw what the host says.
+## One arena session. The host simulates players, enemies, projectiles and
+## the wave set from player inputs and sends snapshots (30 per second);
+## clients send inputs and draw what the host says.
 
 signal shot_fired(from: Vector3, to: Vector3)
 
 const PlayerScript := preload("res://actors/player.gd")
 const PistolScript := preload("res://combat/pistol.gd")
 const Aim := preload("res://combat/aim.gd")
+const Tracer := preload("res://combat/tracer.gd")
 const Snapshot := preload("res://run/snapshot.gd")
+const Bot := preload("res://run/bot.gd")
 const GameData := preload("res://core/game_data.gd")
 const InputSetup := preload("res://core/input_setup.gd")
 const Toon := preload("res://core/toon.gd")
 const INPUT_TIMEOUT: float = 0.5
 const SHOT_MASK: int = 1 | 4
-const TRACER_TIME: float = 0.06
 const FALL_LIMIT: float = -20.0
+const SNAPSHOT_EVERY: int = 2  # physics ticks
 const SPAWNS: Array[Vector3] = [Vector3(-2, 0, 4), Vector3(2, 0, 4), Vector3(-4, 0, 6), Vector3(4, 0, 6)]
 
 var input_override: PlayerInput = null  # tests set this instead of devices
-var bot: bool = false  # debug: walk around and shoot the dummy
+var bot: bool = false  # debug autopilot, see run/bot.gd
+var run_seed: int = 0
 var stats: Dictionary = {}
+var level_rules: Dictionary = {}
 var _inputs: Dictionary = {}  # peer id -> PlayerInput
 var _input_time: Dictionary = {}  # peer id -> time of last input
 var _pistols: Dictionary = {}  # peer id -> pistol
 var _ready_peers: Dictionary = {}  # peers whose arena exists (they sent input)
 var _time: float = 0.0
+var _tick: int = 0
 var _next_log: float = 1.0
 
 @onready var players: Node3D = $Players
-@onready var dummy: Node = $Dummy
+@onready var enemies: Node3D = $Enemies
+@onready var projectiles: Node3D = $Projectiles
+@onready var session: Node = $Session
 @onready var camera: Camera3D = $Camera
 
 
@@ -36,9 +44,17 @@ func _ready() -> void:
 	InputSetup.ensure_actions()
 	Toon.apply(self)
 	stats = GameData.class_stats("courier")
+	level_rules = GameData.load_json("rules.json").get("level_up", {})
 	camera.local_id = multiplayer.get_unique_id()
 	camera.players = players
+	if run_seed == 0:
+		run_seed = int(Time.get_unix_time_from_system())
+	session.setup(players, enemies, projectiles, run_seed)
 	if multiplayer.is_server():
+		enemies.damage_player = damage_player
+		enemies.fire_projectile = projectiles.fire
+		projectiles.damage_player = damage_player
+		enemies.enemy_killed.connect(session.on_enemy_killed)
 		multiplayer.peer_connected.connect(_add_player)
 		multiplayer.peer_disconnected.connect(_remove_player)
 		_add_player(1)
@@ -48,7 +64,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_time += delta
-	var local: PlayerInput = _local_input()
+	_tick += 1
+	var local: PlayerInput = Bot.input(self, _time) if bot else (input_override if input_override != null else camera.read_input())
 	if multiplayer.is_server():
 		_inputs[1] = local
 		_input_time[1] = _time
@@ -57,34 +74,49 @@ func _physics_process(delta: float) -> void:
 		_submit_input.rpc_id(1, local.to_array())
 	if bot and _time >= _next_log:
 		_next_log += 1.0
-		_log_sync()
+		Bot.log_sync(self, _time)
 
 
-func _local_input() -> PlayerInput:
-	if bot:
-		return _bot_input()
-	if input_override != null:
-		return input_override
-	return camera.read_input()
+func _unhandled_input(event: InputEvent) -> void:
+	if not multiplayer.is_server() or not OS.is_debug_build():
+		return
+	if event.is_action_pressed("debug_doom"):
+		session.doom.add(10.0)
+	elif event.is_action_pressed("debug_clear_wave"):
+		for e: Node in enemies.live_enemies():
+			enemies.hit(e, 1e9)
+
+
+## Host: damage from enemies and projectiles.
+func damage_player(peer_id: int, amount: float) -> void:
+	var p: Node = players.get_node_or_null(str(peer_id))
+	if p != null:
+		p.take_damage(amount)
 
 
 func _step_host(delta: float) -> void:
 	for p: Node in players.get_children():
-		var id: int = p.get("peer_id")
+		var id: int = p.peer_id
 		var input: PlayerInput = _inputs.get(id)
 		if input == null or _time - float(_input_time.get(id, 0.0)) > INPUT_TIMEOUT:
 			input = PlayerInput.new()
-			input.yaw = p.get("yaw")
-			input.pitch = p.get("pitch")
+			input.yaw = p.yaw
+			input.pitch = p.pitch
+			_inputs[id] = input
 		p.simulate(input, delta)
 		if p.position.y < FALL_LIMIT:
 			p.position = SPAWNS[p.get_index() % SPAWNS.size()]
-			p.set("velocity", Vector3.ZERO)
-		if input.fire and _pistols[id].try_fire(_time):
+			p.velocity = Vector3.ZERO
+		if input.fire and p.is_standing() and _pistols[id].try_fire(_time):
 			_fire(p)
-	var snap: Array = Snapshot.encode(players.get_children(), dummy.hp, dummy.knockdowns)
-	for id: int in _connected_ready_peers():
-		_receive_snapshot.rpc_id(id, snap)
+	session.host_step(delta, _inputs)
+	var standing: Array = session.standing_players()
+	enemies.step(delta, standing)
+	projectiles.step(delta, standing)
+	if _tick % SNAPSHOT_EVERY == 0:
+		var snap: Dictionary = Snapshot.encode(players.get_children(), enemies.encode(), projectiles.encode(), session.encode())
+		for id: int in _connected_ready_peers():
+			_receive_snapshot.rpc_id(id, snap)
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -104,7 +136,6 @@ func _receive_snapshot(data: Variant) -> void:
 	var s: Dictionary = Snapshot.decode(data)
 	if s.is_empty():
 		return
-	dummy.set_remote(s["dummy_hp"], s["knockdowns"])
 	var seen: Dictionary = {}
 	var index: int = 0
 	for e: Dictionary in s["players"]:
@@ -112,13 +143,16 @@ func _receive_snapshot(data: Variant) -> void:
 		var p: Node = players.get_node_or_null(str(e["id"]))
 		if p == null:
 			p = _spawn(e["id"], index)
-			p.set("is_replica", true)
-			p.set("collision_layer", 0)
-		p.apply_remote(e["pos"], e["yaw"], e["pitch"], e["hp"])
+			p.is_replica = true
+			p.collision_layer = 0
+		p.apply_remote(e)
 		index += 1
 	for p: Node in players.get_children():
-		if not seen.has(p.get("peer_id")):
+		if not seen.has(p.peer_id):
 			p.queue_free()
+	enemies.apply_snapshot(s["enemies"])
+	projectiles.apply_snapshot(s["shots"])
+	session.apply_snapshot(s["session"])
 
 
 @rpc("authority", "call_remote", "unreliable")
@@ -136,6 +170,7 @@ func _add_player(id: int) -> void:
 func _remove_player(id: int) -> void:
 	var p: Node = players.get_node_or_null(str(id))
 	if p != null:
+		players.remove_child(p)
 		p.queue_free()
 	for d: Dictionary in [_inputs, _input_time, _pistols, _ready_peers]:
 		d.erase(id)
@@ -143,18 +178,18 @@ func _remove_player(id: int) -> void:
 
 func _spawn(id: int, index: int) -> Node:
 	var p: CharacterBody3D = PlayerScript.new()
-	p.setup(id, stats, index)
+	p.setup(id, stats, index, level_rules)
 	p.position = SPAWNS[index % SPAWNS.size()]
 	players.add_child(p)
 	return p
 
 
 func _fire(p: Node3D) -> void:
-	var pistol: RefCounted = _pistols[p.get("peer_id")]
+	var pistol: RefCounted = _pistols[p.peer_id]
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var exclude: Array[RID] = [p.get_rid()]
 	# Ray 1: from the shooter's camera through the crosshair.
-	var cam: Transform3D = Aim.camera_transform(p.global_position, p.get("yaw"), p.get("pitch"))
+	var cam: Transform3D = Aim.camera_transform(p.global_position, p.yaw, p.pitch)
 	var far: Vector3 = cam.origin - cam.basis.z * pistol.weapon_range
 	var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(cam.origin, far, SHOT_MASK, exclude))
 	var aim_point: Vector3 = hit["position"] if not hit.is_empty() else far
@@ -163,8 +198,8 @@ func _fire(p: Node3D) -> void:
 	var past: Vector3 = aim_point + (aim_point - muzzle).normalized() * 0.1
 	var hit2: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(muzzle, past, SHOT_MASK, exclude))
 	var end: Vector3 = hit2["position"] if not hit2.is_empty() else aim_point
-	if not hit2.is_empty() and hit2["collider"] == dummy:
-		dummy.take_damage(pistol.damage)
+	if not hit2.is_empty() and hit2["collider"].get_parent() == enemies:
+		enemies.hit(hit2["collider"], pistol.damage * p.damage_mult())
 	_show_shot(muzzle, end)
 	for id: int in _connected_ready_peers():
 		_shot_fx.rpc_id(id, muzzle, end)
@@ -172,21 +207,7 @@ func _fire(p: Node3D) -> void:
 
 func _show_shot(from: Vector3, to: Vector3) -> void:
 	shot_fired.emit(from, to)
-	var length: float = from.distance_to(to)
-	if length < 0.05:
-		return
-	var tracer := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.04, 0.04, length)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.9, 0.4)
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	box.material = mat
-	tracer.mesh = box
-	add_child(tracer)
-	var up: Vector3 = Vector3.FORWARD if absf((to - from).normalized().y) > 0.99 else Vector3.UP
-	tracer.look_at_from_position((from + to) * 0.5, to, up)
-	get_tree().create_timer(TRACER_TIME).timeout.connect(tracer.queue_free)
+	Tracer.spawn(self, from, to)
 
 
 func _connected_ready_peers() -> Array[int]:
@@ -195,22 +216,3 @@ func _connected_ready_peers() -> Array[int]:
 		if _ready_peers.has(id):
 			out.append(id)
 	return out
-
-
-func _bot_input() -> PlayerInput:
-	var input := PlayerInput.new()
-	input.move = Vector2(sin(_time * 1.3), cos(_time * 0.9)) * 0.8
-	var me: Node3D = players.get_node_or_null(str(multiplayer.get_unique_id()))
-	if me != null:
-		input.yaw = Aim.yaw_to(me.global_position, dummy.global_position)
-	input.fire = true
-	camera.yaw = input.yaw
-	input.pitch = camera.pitch
-	return input
-
-
-func _log_sync() -> void:
-	var parts: PackedStringArray = []
-	for p: Node3D in players.get_children():
-		parts.append("%d=(%.2f, %.2f, %.2f)" % [p.get("peer_id"), p.position.x, p.position.y, p.position.z])
-	print("SYNC t=%.0f %s dummy=%d/%d cam_pitch=%.2f %s" % [_time, "host" if multiplayer.is_server() else "client", ceili(dummy.hp), dummy.knockdowns, camera.pitch, " ".join(parts)])

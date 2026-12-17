@@ -4,6 +4,8 @@ extends Node
 ## moved, so it works the same for host bodies and client replicas.
 
 @export var run_speed: float = 7.0
+## 0..1 attack wind-up: raises both arms (telegraph pose).
+var action: float = 0.0
 
 var _joints: Dictionary = {}
 var _rest: Dictionary = {}
@@ -37,8 +39,9 @@ func _process(delta: float) -> void:
 	var swing: float = sin(_phase) * run
 	_pose("hip_L", Vector3(swing * 0.8, 0, 0), Vector3.ZERO)
 	_pose("hip_R", Vector3(-swing * 0.8, 0, 0), Vector3.ZERO)
-	_pose("arm_L", Vector3(-swing * 0.9, 0, 0), Vector3.ZERO)
-	_pose("arm_R", Vector3(swing * 0.9 + sin(_time * 2.4) * 0.05 * (1.0 - run), 0, 0), Vector3.ZERO)
+	var raise: float = 2.2 * action  # +X swings a hanging arm forward and up (models face -Z)
+	_pose("arm_L", Vector3(-swing * 0.9 + raise, 0, 0), Vector3.ZERO)
+	_pose("arm_R", Vector3(swing * 0.9 + sin(_time * 2.4) * 0.05 * (1.0 - run) + raise, 0, 0), Vector3.ZERO)
 	var bob: float = lerpf(0.012 + sin(_time * 2.4) * 0.012, 0.05 + sin(_phase * 2.0) * 0.04, run)
 	_pose("body", Vector3(-0.16 * run, 0, 0), Vector3(0, bob * 0.75, 0))
 	_pose("flag", Vector3(0, sin(_time * 5.0) * 0.4, 0), Vector3.ZERO)

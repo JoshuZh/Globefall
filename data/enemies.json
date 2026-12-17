@@ -1,0 +1,18 @@
+{
+	"grunt": {
+		"model": "grunt", "hp": 40, "speed": 4.2, "damage": 10, "xp": 5, "cost": 1,
+		"attack": "melee", "range": 1.8, "reach": 2.2, "windup": 0.6, "recover": 0.9, "radius": 0.45
+	},
+	"shooter": {
+		"model": "shooter", "hp": 30, "speed": 3.6, "damage": 8, "xp": 8, "cost": 2,
+		"attack": "ranged", "range": 13.0, "min_range": 8.0, "windup": 0.9, "recover": 1.6,
+		"projectile_speed": 14.0, "radius": 0.4
+	},
+	"brute": {
+		"model": "brute", "hp": 160, "speed": 2.6, "damage": 22, "xp": 20, "cost": 4,
+		"attack": "slam", "range": 2.8, "reach": 3.2, "windup": 1.2, "recover": 1.6, "radius": 0.8
+	},
+	"elite_modifiers": {
+		"armoured": { "hp_mult": 1.6, "xp_mult": 2.0, "scale": 1.2 }
+	}
+}

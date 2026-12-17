@@ -2,7 +2,7 @@ extends "res://tests/test_case.gd"
 ## Art rules from docs/art.md, checked on the exported models.
 
 const MODELS: Dictionary = {
-	"courier": "player", "grunt": "enemy",
+	"courier": "player", "grunt": "enemy", "shooter": "enemy", "brute": "enemy",
 	"shophouse": "building", "apartment": "building", "ministry": "building",
 }
 const JOINTS: Array[String] = ["body", "hip_L", "hip_R", "arm_L", "arm_R", "head"]
@@ -26,7 +26,7 @@ func _triangles(root: Node) -> int:
 
 
 func test_characters_under_budget_with_joints() -> void:
-	for model_name: String in ["courier", "grunt"]:
+	for model_name: String in ["courier", "grunt", "shooter", "brute"]:
 		var root: Node3D = _load(model_name)
 		check(root != null, "%s.glb missing" % model_name)
 		if root == null:

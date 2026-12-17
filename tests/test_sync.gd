@@ -95,7 +95,7 @@ func test_client_movement_syncs() -> void:
 		var cid: int = _client_net.my_id()
 		var start: Vector3 = _player(_host_match(), cid).position
 		var walk := PlayerInput.new()
-		walk.move = Vector2(1, 0)  # strafe right, away from the dummy
+		walk.move = Vector2(1, 0)  # strafe right, away from the arena centre
 		_client_match().input_override = walk
 		await _frames(40)
 		_client_match().input_override = PlayerInput.new()
@@ -106,24 +106,31 @@ func test_client_movement_syncs() -> void:
 	await _teardown()
 
 
-func test_client_shot_damages_dummy_on_both() -> void:
+func test_client_shot_damages_enemy_on_both() -> void:
 	if await _setup():
 		var cid: int = _client_net.my_id()
 		var me: Node3D = _player(_host_match(), cid)
-		var dummy_pos: Vector3 = _host_match().dummy.global_position
-		# Aim so the camera ray (offset right of the eye) crosses the dummy.
-		var yaw0: float = Aim.yaw_to(me.global_position, dummy_pos)
-		var right: Vector3 = Basis(Vector3.UP, yaw0) * Vector3.RIGHT
+		var enemy: Node3D = _host_match().enemies.spawn("brute", "", Vector3(0, 0.1, -8), 400.0)
 		var shoot := PlayerInput.new()
-		shoot.yaw = Aim.yaw_to(me.global_position, dummy_pos - right * Aim.CAMERA_OFFSET.x)
 		shoot.fire = true
 		_client_match().input_override = shoot
-		await _frames(40)
+		for i: int in 40:
+			# Aim so the camera ray (offset right of the eye) crosses the enemy's chest.
+			var target: Vector3 = enemy.global_position + Vector3(0, 1.2, 0)
+			var yaw0: float = Aim.yaw_to(me.global_position, target)
+			var right: Vector3 = Basis(Vector3.UP, yaw0) * Vector3.RIGHT
+			shoot.yaw = Aim.yaw_to(me.global_position, target - right * Aim.CAMERA_OFFSET.x)
+			await tree.physics_frame
 		_client_match().input_override = PlayerInput.new()
-		var host_hp: float = _host_match().dummy.hp
-		check(host_hp < _host_match().dummy.max_hp, "dummy took no damage on host")
-		check_eq(int(fmod(_host_match().dummy.max_hp - host_hp, 12.0)), 0, "damage not a multiple of 12:")
-		check(await _wait(func() -> bool: return _client_match().dummy.hp == _host_match().dummy.hp), "client dummy HP differs")
+		var host_hp: float = enemy.hp
+		check(host_hp < 400.0, "enemy took no damage on host")
+		check_eq(int(fmod(400.0 - host_hp, 12.0)), 0, "damage not a multiple of 12:")
+		var replica: Array = [null]
+		check(await _wait(func() -> bool:
+			replica[0] = _client_match().enemies.get_node_or_null(str(enemy.name))
+			return replica[0] != null and replica[0].visible and is_equal_approx(replica[0].hp, enemy.hp)), "client enemy HP differs")
+		if replica[0] != null:
+			check(replica[0].global_position.distance_to(enemy.global_position) < 0.3, "client enemy position differs")
 	await _teardown()
 
 

@@ -1,12 +1,12 @@
 extends SceneTree
 ## Renders the M2 contact sheet: every model from front, side and back, with
 ## the pixel filter on and off. Needs a GPU (run windowed, not --headless):
-##   godot --path . -s res://tools/contact_sheet.gd -- <out.png>
+##   godot --path . -s res://tools/contact_sheet.gd -- <out.png> [model,model,...]
 
 const Toon := preload("res://core/toon.gd")
 const PostFx := preload("res://core/post_fx.gd")
 const SKY := preload("res://assets/shaders/sky.gdshader")
-const MODELS: Array[String] = ["courier", "grunt", "shophouse", "apartment", "ministry"]
+const MODELS: Array[String] = ["courier", "grunt", "shooter", "brute", "shophouse", "apartment", "ministry"]
 const VIEWS: Array[String] = ["front", "side", "back"]
 const CELL: int = 300
 const LABEL_W: int = 120
@@ -25,7 +25,8 @@ func _run() -> void:
 	var cam: Camera3D = vp.get_node("Camera")
 	var post: Node = cam.get_node("PostFX")
 	var cells: Array[Image] = []
-	for model_name: String in MODELS:
+	var models: PackedStringArray = args[1].split(",") if args.size() > 1 else PackedStringArray(MODELS)
+	for model_name: String in models:
 		var model: Node3D = (load("res://assets/models/%s.glb" % model_name) as PackedScene).instantiate()
 		vp.add_child(model)
 		Toon.apply(model)
@@ -39,7 +40,7 @@ func _run() -> void:
 				cells.append(vp.get_texture().get_image())
 		model.queue_free()
 		await process_frame
-	var sheet: Image = await _compose(cells)
+	var sheet: Image = await _compose(cells, models)
 	sheet.save_png(out)
 	print("contact sheet: ", ProjectSettings.globalize_path(out))
 	quit(0)
@@ -101,9 +102,9 @@ func _aim(cam: Camera3D, box: AABB, view: String) -> void:
 	cam.look_at_from_position(center + dir.normalized() * dist, center, Vector3.UP)
 
 
-func _compose(cells: Array[Image]) -> Image:
+func _compose(cells: Array[Image], models: PackedStringArray) -> Image:
 	var cols: int = VIEWS.size() * 2
-	var size := Vector2i(LABEL_W + cols * CELL, HEADER_H + MODELS.size() * CELL)
+	var size := Vector2i(LABEL_W + cols * CELL, HEADER_H + models.size() * CELL)
 	var vp := SubViewport.new()
 	vp.size = size
 	vp.transparent_bg = false
@@ -116,8 +117,8 @@ func _compose(cells: Array[Image]) -> Image:
 	for c: int in cols:
 		var mode: String = "pixel ON" if c < VIEWS.size() else "pixel OFF"
 		_label(vp, "%s, %s" % [VIEWS[c % VIEWS.size()], mode], Vector2(LABEL_W + c * CELL + 8, 8))
-	for r: int in MODELS.size():
-		_label(vp, MODELS[r], Vector2(8, HEADER_H + r * CELL + CELL / 2 - 12))
+	for r: int in models.size():
+		_label(vp, models[r], Vector2(8, HEADER_H + r * CELL + CELL / 2 - 12))
 		for c: int in cols:
 			var rect := TextureRect.new()
 			rect.texture = ImageTexture.create_from_image(cells[r * cols + c])

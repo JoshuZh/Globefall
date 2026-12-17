@@ -61,4 +61,5 @@ func read_input() -> PlayerInput:
 	input.sprint = Input.is_action_pressed("sprint")
 	var aiming: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Input.get_connected_joypads().size() > 0
 	input.fire = aiming and Input.is_action_pressed("fire")
+	input.interact = Input.is_action_pressed("interact")
 	return input

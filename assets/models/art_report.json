@@ -6,6 +6,13 @@
     "problems": [],
     "tris": 1064
   },
+  "brute": {
+    "floating": [],
+    "kind": "enemy",
+    "parts": 27,
+    "problems": [],
+    "tris": 612
+  },
   "courier": {
     "floating": [],
     "kind": "player",
@@ -26,6 +33,13 @@
     "parts": 36,
     "problems": [],
     "tris": 548
+  },
+  "shooter": {
+    "floating": [],
+    "kind": "enemy",
+    "parts": 32,
+    "problems": [],
+    "tris": 676
   },
   "shophouse": {
     "floating": [],

@@ -1,0 +1,242 @@
+extends Node
+## The wave set (M3): intermission -> wave -> ... -> victory, plus Doom,
+## downed / revive / bleed-out, Second Winds and XP. Host-authoritative;
+## clients mirror the state from snapshots (see encode / apply_snapshot).
+
+const GameData := preload("res://core/game_data.gd")
+const SeededRng := preload("res://core/rng.gd")
+const DoomScript := preload("res://run/doom.gd")
+const WavePlan := preload("res://run/wave_plan.gd")
+const PHASES: Array[String] = ["intermission", "active", "victory", "run_over"]
+const SPAWN_RING: float = 17.0
+const SPAWN_POINTS: int = 10
+const MIN_SPAWN_GAP: float = 9.0
+
+var phase: String = "intermission"
+var wave_index: int = 0
+var timer: float = 0.0
+var second_winds: int = 2
+var doom: RefCounted
+var waves: Dictionary = {}
+var enemy_data: Dictionary = {}
+var rules: Dictionary = {}
+var players: Node3D
+var enemies: Node3D
+var projectiles: Node3D
+var markers: Array = []  # pending spawns: {type, elite, pos, t}
+var enemies_left: int = 0  # clients: from snapshot
+var _queue: Array = []
+var _spawn_t: float = 0.0
+var _rng: SeededRng
+var _seed: int = 1
+
+
+func setup(p_players: Node3D, p_enemies: Node3D, p_projectiles: Node3D, run_seed: int) -> void:
+	players = p_players
+	enemies = p_enemies
+	projectiles = p_projectiles
+	waves = GameData.load_json("waves.json")
+	enemy_data = GameData.load_json("enemies.json")
+	rules = GameData.load_json("rules.json")
+	enemies.setup(enemy_data)
+	_seed = run_seed
+	reset_run()
+
+
+func reset_run() -> void:
+	doom = DoomScript.new(rules.get("doom", {}))
+	_rng = SeededRng.new(_seed)
+	wave_index = 0
+	second_winds = int(rules.get("death", {}).get("second_winds", 2))
+	_clear_field()
+	for p: Node in players.get_children():
+		p.reset_progress(rules.get("level_up", {}))
+		_restore(p, 1.0)
+	_set_phase("intermission", float(waves.get("first_intermission", 6.0)))
+
+
+func wave_count() -> int:
+	return (waves.get("waves", []) as Array).size()
+
+
+func wave_name() -> String:
+	var list: Array = waves.get("waves", [])
+	return str(list[mini(wave_index, list.size() - 1)].get("name", "Wave %d" % (wave_index + 1))) if not list.is_empty() else ""
+
+
+func remaining() -> int:
+	return _queue.size() + markers.size() + enemies.live_count()
+
+
+func standing_players() -> Array:
+	return players.get_children().filter(func(p: Node) -> bool: return p.is_standing())
+
+
+## Host tick. `inputs` maps peer id -> PlayerInput (for revive holds).
+func host_step(delta: float, inputs: Dictionary) -> void:
+	timer -= delta
+	match phase:
+		"intermission":
+			if timer <= 0.0:
+				_start_wave()
+		"active":
+			doom.tick_combat(delta)
+			enemies.damage_mult = doom.enemy_damage_mult()
+			_spawn_step(delta)
+			_revive_step(delta, inputs)
+			if players.get_child_count() > 0 and standing_players().is_empty():
+				_team_wiped()
+			elif remaining() == 0:
+				_wave_cleared()
+		"victory", "run_over":
+			if timer <= 0.0:
+				reset_run()
+	enemies_left = remaining()
+
+
+func on_enemy_killed(type: String, elite: String) -> void:
+	var xp: float = float(enemy_data.get(type, {}).get("xp", 1))
+	if elite != "":
+		xp *= float(enemies.elite_mod(elite).get("xp_mult", 1.0))
+	for p: Node in players.get_children():
+		p.add_xp(xp)
+
+
+func encode() -> Array:
+	var m := PackedFloat32Array()
+	var warn: float = float(waves.get("spawn_warning", 1.0))
+	for k: Dictionary in markers:
+		m.append_array([k["pos"].x, k["pos"].z, clampf(k["t"] / warn, 0.0, 1.0)])
+	return [PHASES.find(phase), wave_index, timer, doom.value, second_winds, remaining(), m]
+
+
+func apply_snapshot(s: Array) -> void:
+	if s.size() != 7:
+		return
+	phase = PHASES[clampi(int(s[0]), 0, PHASES.size() - 1)]
+	wave_index = int(s[1])
+	timer = float(s[2])
+	doom.value = float(s[3])
+	second_winds = int(s[4])
+	enemies_left = int(s[5])
+	markers.clear()
+	var m: PackedFloat32Array = s[6]
+	for i: int in range(0, m.size() - 2, 3):
+		markers.append({"pos": Vector3(m[i], 0, m[i + 1]), "t": m[i + 2]})
+
+
+func _start_wave() -> void:
+	var list: Array = waves.get("waves", [])
+	var extra: Dictionary = waves.get("per_extra_player", {})
+	_queue = WavePlan.build(list[wave_index], enemy_data, players.get_child_count(),
+		float(extra.get("budget", 0.3)), _rng.fork("wave%d" % wave_index))
+	_spawn_t = 0.0
+	for p: Node in players.get_children():
+		if p.dead:
+			_restore(p, 1.0)  # bled-out players return for the next wave
+	_set_phase("active", 0.0)
+
+
+func _spawn_step(delta: float) -> void:
+	var warn: float = float(waves.get("spawn_warning", 1.0))
+	for k: Dictionary in markers.duplicate():
+		k["t"] += delta
+		if k["t"] >= warn:
+			markers.erase(k)
+			_spawn_enemy(k)
+	_spawn_t -= delta
+	var cap: int = int(waves.get("max_alive", 60))
+	if _spawn_t <= 0.0 and not _queue.is_empty() and enemies.live_count() + markers.size() < cap:
+		_spawn_t = float(waves.get("spawn_interval", 1.0))
+		var next: Dictionary = _queue.pop_front()
+		markers.append({"type": next["type"], "elite": next["elite"], "pos": _pick_spawn(), "t": 0.0})
+
+
+func _spawn_enemy(k: Dictionary) -> void:
+	var def: Dictionary = enemy_data.get(k["type"], {})
+	var extra: Dictionary = waves.get("per_extra_player", {})
+	var elite_mult: float = float(enemies.elite_mod(k["elite"]).get("hp_mult", 1.0)) if k["elite"] != "" else 1.0
+	var hp: float = WavePlan.enemy_hp(float(def.get("hp", 10)), players.get_child_count(),
+		float(extra.get("enemy_hp", 0.35)), doom.enemy_hp_mult(), elite_mult)
+	enemies.spawn(k["type"], k["elite"], k["pos"], hp)
+
+
+## A spawn point on the ring, away from every player.
+func _pick_spawn() -> Vector3:
+	var options: Array[Vector3] = []
+	var best: Vector3 = Vector3.ZERO
+	var best_gap: float = -1.0
+	for i: int in SPAWN_POINTS:
+		var a: float = TAU * i / SPAWN_POINTS
+		var p := Vector3(cos(a) * SPAWN_RING, 0.1, sin(a) * SPAWN_RING * 0.8)
+		var gap: float = INF
+		for pl: Node3D in players.get_children():
+			gap = minf(gap, Vector2(pl.position.x - p.x, pl.position.z - p.z).length())
+		if gap >= MIN_SPAWN_GAP:
+			options.append(p)
+		if gap > best_gap:
+			best_gap = gap
+			best = p
+	return _rng.pick(options) if not options.is_empty() else best
+
+
+func _revive_step(delta: float, inputs: Dictionary) -> void:
+	var death: Dictionary = rules.get("death", {})
+	var need: float = float(death.get("revive_seconds", 4.0))
+	var reach: float = float(death.get("revive_range", 2.2))
+	for p: Node3D in players.get_children():
+		if not p.downed:
+			continue
+		var helped: bool = false
+		for q: Node3D in standing_players():
+			var input: PlayerInput = inputs.get(q.peer_id)
+			if input != null and input.interact and q.position.distance_to(p.position) <= reach:
+				helped = true
+		if helped:
+			p.revive += delta
+			if p.revive >= need:
+				p.revive_up(float(death.get("revive_hp_fraction", 0.5)))
+		else:
+			p.revive = 0.0
+			p.bleed += delta
+			if p.bleed >= float(death.get("bleed_out_seconds", 20.0)):
+				p.bleed_out()
+
+
+func _team_wiped() -> void:
+	if second_winds > 0:
+		second_winds -= 1
+		_clear_field()
+		for p: Node in players.get_children():
+			_restore(p, 1.0)
+		_set_phase("intermission", 4.0)  # same wave again
+	else:
+		_clear_field()
+		_set_phase("run_over", float(waves.get("victory_pause", 10.0)))
+
+
+func _wave_cleared() -> void:
+	for p: Node in players.get_children():
+		_restore(p, 1.0)
+	wave_index += 1
+	if wave_index >= wave_count():
+		wave_index = wave_count() - 1
+		_set_phase("victory", float(waves.get("victory_pause", 10.0)))
+	else:
+		_set_phase("intermission", float(waves.get("intermission", 10.0)))
+
+
+func _restore(p: Node, fraction: float) -> void:
+	p.revive_up(fraction)
+
+
+func _clear_field() -> void:
+	_queue.clear()
+	markers.clear()
+	enemies.clear()
+	projectiles.clear()
+
+
+func _set_phase(p: String, t: float) -> void:
+	phase = p
+	timer = t

@@ -1,16 +1,17 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://run/match.gd" id="1"]
-[ext_resource type="Script" path="res://combat/dummy.gd" id="2"]
+[ext_resource type="Script" path="res://run/enemy_manager.gd" id="2"]
 [ext_resource type="Script" path="res://actors/player_camera.gd" id="3"]
 [ext_resource type="Script" path="res://ui/hud.gd" id="4"]
 [ext_resource type="Shader" path="res://assets/shaders/sky.gdshader" id="5"]
 [ext_resource type="Script" path="res://core/post_fx.gd" id="6"]
-[ext_resource type="PackedScene" path="res://assets/models/grunt.glb" id="7"]
+[ext_resource type="Script" path="res://run/projectiles.gd" id="7"]
 [ext_resource type="PackedScene" path="res://assets/models/shophouse.glb" id="8"]
 [ext_resource type="PackedScene" path="res://assets/models/apartment.glb" id="9"]
 [ext_resource type="PackedScene" path="res://assets/models/ministry.glb" id="10"]
-[ext_resource type="Script" path="res://actors/rig_anim.gd" id="11"]
+[ext_resource type="Script" path="res://run/wave_session.gd" id="11"]
+[ext_resource type="Script" path="res://ui/doom_sky.gd" id="12"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("5")
@@ -49,9 +50,6 @@ size = Vector3(3, 1.2, 1)
 
 [sub_resource type="BoxShape3D" id="cover_shape"]
 size = Vector3(3, 1.2, 1)
-
-[sub_resource type="BoxShape3D" id="dummy_shape"]
-size = Vector3(1.2, 2.2, 0.8)
 
 [sub_resource type="BoxShape3D" id="shop_shape"]
 size = Vector3(6, 6.7, 5)
@@ -142,26 +140,17 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 16, 0, -12)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, 0)
 shape = SubResource("apt_shape")
 
-[node name="Dummy" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -8)
-collision_layer = 4
-collision_mask = 0
+[node name="Enemies" type="Node3D" parent="."]
 script = ExtResource("2")
 
-[node name="Grunt" parent="Dummy" instance=ExtResource("7")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -1.1, 0)
+[node name="Projectiles" type="Node3D" parent="."]
+script = ExtResource("7")
 
-[node name="Anim" type="Node" parent="Dummy/Grunt"]
+[node name="Session" type="Node" parent="."]
 script = ExtResource("11")
 
-[node name="Shape" type="CollisionShape3D" parent="Dummy"]
-shape = SubResource("dummy_shape")
-
-[node name="Label" type="Label3D" parent="Dummy"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
-billboard = 1
-font_size = 48
-text = "DUMMY"
+[node name="DoomSky" type="Node" parent="."]
+script = ExtResource("12")
 
 [node name="Players" type="Node3D" parent="."]
 

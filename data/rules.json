@@ -1,0 +1,16 @@
+{
+	"doom": {
+		"per_combat_minute": 1.5,
+		"stages": [ ["Uneasy", 0], ["Grim", 25], ["Dire", 50], ["Apocalypse", 75] ],
+		"enemy_hp_per_doom": 0.8,
+		"enemy_damage_per_doom": 0.4
+	},
+	"death": {
+		"revive_seconds": 4.0,
+		"revive_range": 2.2,
+		"revive_hp_fraction": 0.5,
+		"bleed_out_seconds": 20.0,
+		"second_winds": 2
+	},
+	"level_up": { "hp": 0.10, "damage": 0.08, "xp_base": 50, "xp_growth": 1.35 }
+}
