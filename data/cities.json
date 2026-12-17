@@ -1,6 +1,7 @@
 {
 	"sydney": {
 		"name": "Sydney",
+		"vehicle": { "id": "ute", "pos": [8, 0.2, 52], "rot": 0 },
 		"ruler": "Gideon Rook",
 		"title": "The Pit King",
 		"scene": "res://levels/sydney.tscn",

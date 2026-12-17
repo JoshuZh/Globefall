@@ -195,6 +195,13 @@
     "problems": [],
     "tris": 100
   },
+  "ute": {
+    "floating": [],
+    "kind": "vehicle",
+    "parts": 25,
+    "problems": [],
+    "tris": 500
+  },
   "vending_stall": {
     "floating": [],
     "kind": "prop",

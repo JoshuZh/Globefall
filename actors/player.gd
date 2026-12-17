@@ -43,6 +43,7 @@ var jam: float = 0.0  # seconds left jammed
 var since_shot: float = 0.0
 var posing: bool = false  # liberation and photocard pose
 var crouching: bool = false  # synced; actors/player_moves.gd
+var riding: bool = false  # synced; in a vehicle seat (actors/vehicle.gd)
 var sliding: bool = false
 var slide_t: float = 0.0
 var slide_cd: float = 0.0
@@ -211,6 +212,7 @@ func apply_remote(s: Dictionary) -> void:
 	jam = s["jam"]
 	posing = s["posing"]
 	crouching = s.get("crouching", false)
+	riding = s.get("riding", false)
 	sliding = s.get("sliding", false)
 	aiming = s.get("aiming", false)
 	if not _has_target:
@@ -227,7 +229,7 @@ func _process(delta: float) -> void:
 	_update_blades()
 	Moves.fit_hitbox(_shape, crouching or sliding)
 	var anim: Node = _model.get_node("Anim")
-	anim.set("crouch", 1.0 if crouching else 0.0)
+	anim.set("crouch", 1.0 if crouching or riding else 0.0)
 	anim.set("slide", 1.0 if sliding else 0.0)
 	anim.set("aim", 1.0 if aiming else 0.0)
 	anim.set("pitch", pitch)

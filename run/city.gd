@@ -12,6 +12,7 @@ const PhotoGrade := preload("res://run/photo_grade.gd")
 const MapBuilder := preload("res://run/map_builder.gd")
 const WeatherScript := preload("res://run/weather.gd")
 const LandmarksScript := preload("res://run/landmarks.gd")
+const VehicleScript := preload("res://actors/vehicle.gd")
 
 var id: String = "sydney"
 var data: Dictionary = {}
@@ -30,6 +31,7 @@ var is_replica: bool = false
 @onready var ghosts: Node3D = $Ghosts
 var field_weather: Node3D  # typhoon gusts, lightning (run/weather.gd)
 var landmarks: Node3D  # destructible landmarks (run/landmarks.gd)
+var vehicle: CharacterBody3D  # this city's vehicle, or null (actors/vehicle.gd)
 
 
 func load_city(city_id: String) -> void:
@@ -48,6 +50,14 @@ func load_city(city_id: String) -> void:
 		landmarks.name = "Landmarks"
 		add_child(landmarks)
 	landmarks.build(layout)
+	var v: Dictionary = data.get("vehicle", {})
+	if not v.is_empty():
+		vehicle = VehicleScript.new()
+		vehicle.name = "Vehicle"
+		vehicle.is_replica = is_replica
+		add_child(vehicle)
+		var at: Array = v.get("pos", [0, 0, 0])
+		vehicle.setup(GameData.load_json("vehicles.json").get(str(v.get("id", "")), {}), Vector3(at[0], at[1], at[2]), float(v.get("rot", 0.0)))
 	field_weather.damage_player = hooks.get("damage_player", Callable())
 	field_weather.setup(weather(), hash(id) ^ int(session.get("_seed") if session != null else 0))
 	for m: Node3D in set_scene.get_node("CivilianSpots").get_children():
@@ -71,12 +81,13 @@ func load_city(city_id: String) -> void:
 ## Removes this city's set and boss (before loading the next one).
 func unload() -> void:
 	reset()
-	for n: Node in [set_scene, boss]:
+	for n: Node in [set_scene, boss, vehicle]:
 		if n != null:
 			remove_child(n)
 			n.free()
 	set_scene = null
 	boss = null
+	vehicle = null
 	civilians.spots.clear()
 
 
@@ -144,6 +155,8 @@ func clear() -> void:
 ## Host: a wave begins.
 func on_wave_start(wave: Dictionary, players: int, hp_mult: float) -> void:
 	timing = true
+	if vehicle != null and vehicle.broken:
+		vehicle.restore()  # broken vehicles come back next wave
 	var civ: Dictionary = data.get("civilian", {})
 	if int(wave.get("civilians", 0)) > 0:
 		civilians.spawn(int(wave["civilians"]), float(civ.get("hp", 60)))
@@ -189,11 +202,11 @@ func tick(delta: float) -> void:
 
 
 func encode() -> Array:
-	return [boss.encode(), civilians.encode(), allies.encode(), grade, clear_time, id, ghosts.encode(), field_weather.encode(), landmarks.encode()]
+	return [boss.encode(), civilians.encode(), allies.encode(), grade, clear_time, id, ghosts.encode(), field_weather.encode(), landmarks.encode(), vehicle.encode() if vehicle != null else []]
 
 
 func apply_snapshot(s: Array) -> void:
-	if s.size() != 9 or not s[6] is Array or not s[7] is Array or not s[0] is Array or not s[1] is PackedFloat32Array or not s[2] is Array:
+	if s.size() != 10 or not s[6] is Array or not s[7] is Array or not s[0] is Array or not s[1] is PackedFloat32Array or not s[2] is Array:
 		return
 	if str(s[5]) != id:
 		switch_requested.emit(str(s[5]))
@@ -206,3 +219,5 @@ func apply_snapshot(s: Array) -> void:
 	ghosts.apply_snapshot(s[6])
 	field_weather.apply_snapshot(s[7])
 	landmarks.apply_snapshot(int(s[8]))
+	if vehicle != null:
+		vehicle.apply_snapshot(s[9])

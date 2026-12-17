@@ -1,0 +1,9 @@
+{
+	"_note": "M6D city vehicles. Seats are local offsets (x, y, z; front is -z in Godot); seat 0 drives. Damage to riders goes to the vehicle; at 0 HP it breaks, throws everyone out and comes back at the start of the next wave.",
+	"ute": {
+		"name": "Bull-bar ute", "model": "ute", "hp": 300, "speed": 15.0, "reverse": 6.0, "accel": 12.0, "brake": 20.0,
+		"turn": 1.9, "boost_mult": 1.3, "body": [2.0, 1.4, 4.6],
+		"seats": [[-0.45, 1.05, -0.45], [0.45, 1.05, -0.45], [0.0, 1.25, 1.3]],
+		"enter_range": 3.2, "ram_speed": 7.0, "ram_damage": 45, "ram_range": 2.6
+	}
+}

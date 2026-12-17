@@ -109,6 +109,7 @@ func change_city(id: String) -> void:
 	economy.shop_pos = $Quartermaster.global_position
 	for p: Node3D in players.get_children():
 		p.position = city.player_spawn(p.get_index())
+		p.riding = false
 		p.velocity = Vector3.ZERO
 
 
@@ -141,6 +142,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func hurt(target: Node3D, amount: float) -> void:
 	if target.has_meta("civilian"):
 		city.civilians.damage(target, amount)
+	elif target.get("riding") == true and city.vehicle != null:
+		city.vehicle.absorb(amount, players)  # the vehicle shields its riders
 	else:
 		target.take_damage(amount)
 
@@ -151,6 +154,9 @@ func hurt(target: Node3D, amount: float) -> void:
 func damage_player(peer_id: int, amount: float) -> void:
 	var p: Node = players.get_node_or_null(str(peer_id))
 	if p != null:
+		if p.riding and city.vehicle != null:
+			city.vehicle.absorb(amount, players)
+			return
 		p.take_damage(amount)
 
 
@@ -167,7 +173,11 @@ func _step_host(delta: float) -> void:
 			input = PlayerInput.new()
 			input.yaw = p.yaw
 		var was_sliding: bool = p.sliding
-		p.simulate(input, delta)
+		if p.riding:
+			p.yaw = input.yaw  # seated: the vehicle moves them (actors/vehicle.gd)
+			p.pitch = input.pitch
+		else:
+			p.simulate(input, delta)
 		if p.sliding and not was_sliding and Modifiers.get_fx("slide_hurt") > 0.0:
 			p.hp = maxf(1.0, p.hp - Modifiers.get_fx("slide_hurt"))  # Overclock
 		Heat.step(p, city.weather(), delta)
@@ -185,6 +195,9 @@ func _step_host(delta: float) -> void:
 					_shot_fx.rpc_id(peer, s[0], s[1])
 		if input.use_item:
 			economy.use_item(id)
+	if city.vehicle != null:
+		city.vehicle.host_seats(players, _inputs)
+		city.vehicle.drive(delta, players, _inputs, enemies)
 	session.host_step(delta, _inputs)
 	run.host_step(delta, _inputs)
 	economy.step(delta, _time)

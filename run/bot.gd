@@ -56,6 +56,7 @@ static func input(m: Node, time: float) -> PlayerInput:
 	input.move = Vector2(local.x, -local.z)
 	input.sprint = dir != Vector3.ZERO and not can_see
 	input.crouch = input.sprint and fmod(time + me.peer_id % 7, 6.0) < 0.5  # a slide now and then
+	_ride(m, me, input, time)
 	_finish_boss(m)
 	if m.session.phase == "globe" and m.session.timer < 17.0 and not m.run.votes.has(m.multiplayer.get_unique_id()) and not m.run.options.is_empty() and fmod(time, 1.0) < 0.05:
 		m.run.request_vote.rpc_id(1, m.run.options[m.multiplayer.get_unique_id() % m.run.options.size()])
@@ -69,6 +70,26 @@ static func input(m: Node, time: float) -> PlayerInput:
 
 
 ## On the plane: put out fires, strap cargo, else patch the hull.
+## Wave-1 intermission in a city with a vehicle: get in, the driver
+## circles, and everyone gets out when the wave starts (exercises 6D sync).
+static func _ride(m: Node, me: Node3D, input: PlayerInput, time: float) -> void:
+	var v: Node3D = m.city.vehicle
+	if v == null or v.broken or m.session.wave_index != 0:
+		return
+	var want_in: bool = m.session.phase == "intermission" and m.session.timer > 6.0
+	if want_in != me.riding:
+		input.interact = fmod(time, 0.5) < 0.25  # E as presses, not held
+		if not me.riding:
+			var d: Vector3 = v.global_position - me.global_position
+			d.y = 0.0
+			input.yaw = atan2(-d.x, -d.z)
+			input.move = Vector2(0, 1) if d.length() > 2.5 else Vector2.ZERO
+	elif me.riding:
+		input.interact = false
+		input.move = Vector2(0.6, 1.0) if v.seat_of(me.peer_id) == 0 else Vector2.ZERO
+		input.fire = false
+
+
 static func _plane_job(m: Node, me: Node3D) -> Variant:
 	var ev: Node = m.run.events
 	if ev.kind == "fire" or ev.kind == "turbulence":
