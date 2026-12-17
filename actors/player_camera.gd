@@ -34,7 +34,22 @@ func _process(delta: float) -> void:
 		return
 	var me: Node3D = players.get_node_or_null(str(local_id))
 	if me != null:
-		global_transform = Aim.camera_transform(me.global_position, yaw, pitch)
+		var t: Transform3D = Aim.camera_transform(me.global_position, yaw, pitch)
+		t.origin = _clear_of_walls(me, t.origin)
+		global_transform = t
+
+
+## Pulls the camera in front of any wall between the player and the camera.
+func _clear_of_walls(me: Node3D, wanted: Vector3) -> Vector3:
+	var eye: Vector3 = me.global_position + Aim.EYE
+	var query := PhysicsRayQueryParameters3D.create(eye, wanted, 1)
+	if me is CollisionObject3D:
+		query.exclude = [(me as CollisionObject3D).get_rid()]
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return wanted
+	var pos: Vector3 = hit["position"]
+	return pos + (eye - pos).normalized() * 0.3
 
 
 func read_input() -> PlayerInput:

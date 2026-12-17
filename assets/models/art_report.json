@@ -1,0 +1,37 @@
+{
+  "apartment": {
+    "floating": [],
+    "kind": "building",
+    "parts": 86,
+    "problems": [],
+    "tris": 1064
+  },
+  "courier": {
+    "floating": [],
+    "kind": "player",
+    "parts": 46,
+    "problems": [],
+    "tris": 908
+  },
+  "grunt": {
+    "floating": [],
+    "kind": "enemy",
+    "parts": 41,
+    "problems": [],
+    "tris": 852
+  },
+  "ministry": {
+    "floating": [],
+    "kind": "building",
+    "parts": 36,
+    "problems": [],
+    "tris": 548
+  },
+  "shophouse": {
+    "floating": [],
+    "kind": "building",
+    "parts": 32,
+    "problems": [],
+    "tris": 412
+  }
+}

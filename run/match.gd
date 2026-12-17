@@ -10,6 +10,7 @@ const Aim := preload("res://combat/aim.gd")
 const Snapshot := preload("res://run/snapshot.gd")
 const GameData := preload("res://core/game_data.gd")
 const InputSetup := preload("res://core/input_setup.gd")
+const Toon := preload("res://core/toon.gd")
 const INPUT_TIMEOUT: float = 0.5
 const SHOT_MASK: int = 1 | 4
 const TRACER_TIME: float = 0.06
@@ -33,6 +34,7 @@ var _next_log: float = 1.0
 
 func _ready() -> void:
 	InputSetup.ensure_actions()
+	Toon.apply(self)
 	stats = GameData.class_stats("courier")
 	camera.local_id = multiplayer.get_unique_id()
 	camera.players = players

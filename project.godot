@@ -12,6 +12,7 @@ config/features=PackedStringArray("4.7")
 [autoload]
 
 Net="*res://net/net.gd"
+Visual="*res://core/visual_settings.gd"
 
 [debug]
 

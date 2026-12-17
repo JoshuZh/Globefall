@@ -145,7 +145,7 @@ func test_fallen_player_respawns() -> void:
 	vp.add_child(arena)
 	arena.input_override = PlayerInput.new()
 	var p: Node3D = arena.players.get_node("1")
-	p.position = Vector3(30, 0, 0)  # off the floor
+	p.position = Vector3(60, 0, 0)  # off the floor (90 m square)
 	var ok: bool = await _wait(func() -> bool: return p.position.distance_to(arena.SPAWNS[0]) < 0.5)
 	check(ok, "fallen player not respawned (y=%.1f)" % p.position.y)
 	tree.set_multiplayer(null, vp.get_path())

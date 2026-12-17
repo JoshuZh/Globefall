@@ -1,9 +1,12 @@
 extends CharacterBody3D
 ## A Courier. On the host it simulates from PlayerInput; on clients it is a
-## replica that smooths towards the host's snapshots. Placeholder capsule art.
+## replica that smooths towards the host's snapshots. Model: assets/models/courier.glb.
 
 const GRAVITY: float = 20.0
 const SMOOTHING: float = 15.0
+const COURIER_MODEL := preload("res://assets/models/courier.glb")
+const Toon := preload("res://core/toon.gd")
+const RigAnim := preload("res://actors/rig_anim.gd")
 const COLORS: Array[Color] = [Color(0.95, 0.55, 0.15), Color(0.2, 0.6, 0.95), Color(0.4, 0.85, 0.35), Color(0.85, 0.35, 0.8)]
 
 var peer_id: int = 1
@@ -29,7 +32,7 @@ func setup(id: int, stats: Dictionary, color_index: int) -> void:
 	jump_velocity = float(stats.get("jump_velocity", jump_velocity))
 	collision_layer = 2
 	collision_mask = 1 | 4
-	_build_placeholder(COLORS[color_index % COLORS.size()])
+	_build_model(COLORS[color_index % COLORS.size()])
 
 
 ## Host only: advance one physics tick.
@@ -68,7 +71,7 @@ func _process(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, yaw, t)
 
 
-func _build_placeholder(color: Color) -> void:
+func _build_model(color: Color) -> void:
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.4
@@ -76,29 +79,17 @@ func _build_placeholder(color: Color) -> void:
 	shape.shape = capsule
 	shape.position.y = 0.9
 	add_child(shape)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	var body := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = 0.4
-	mesh.height = 1.8
-	mesh.material = mat
-	body.mesh = mesh
-	body.position.y = 0.9
-	add_child(body)
-	var gun := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.12, 0.12, 0.5)
-	gun.mesh = box
-	gun.position = Vector3(0.35, 1.3, -0.35)
-	add_child(gun)
+	var model: Node3D = COURIER_MODEL.instantiate()
+	model.name = "Model"
+	add_child(model)
+	Toon.apply(model)
+	var anim: Node = RigAnim.new()
+	anim.set("run_speed", speed)
+	model.add_child(anim)
 	var tag := Label3D.new()
-	tag.text = "P%d" % (color_index_from(color) + 1)
+	tag.text = "P%d" % (COLORS.find(color) + 1)
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.position.y = 2.2
+	tag.position.y = 2.5
 	tag.modulate = color
+	tag.outline_modulate = Color(0.08, 0.06, 0.12)
 	add_child(tag)
-
-
-static func color_index_from(color: Color) -> int:
-	return maxi(0, COLORS.find(color))

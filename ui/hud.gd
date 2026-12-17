@@ -24,5 +24,5 @@ func _process(_delta: float) -> void:
 	var players: Node = match_node.get_node("Players")
 	var me: Node = players.get_node_or_null(str(mp.get_unique_id()))
 	var hp_text: String = "-" if me == null else "%d / %d" % [ceili(me.get("hp")), int(me.get("max_hp"))]
-	_info.text = "%s  |  players %d  |  HP %s\nWASD move  Mouse aim  LMB fire  Space jump  Shift sprint  Esc free mouse" % [
+	_info.text = "%s  |  players %d  |  HP %s\nWASD move  Mouse aim  LMB fire  Space jump  Shift sprint  F3 pixels  Esc free mouse" % [
 		"HOST" if mp.is_server() else "CLIENT", players.get_child_count(), hp_text]

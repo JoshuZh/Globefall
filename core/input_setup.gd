@@ -14,6 +14,7 @@ static func ensure_actions() -> void:
 	_add("sprint", [_key(KEY_SHIFT), _button(JOY_BUTTON_LEFT_STICK)])
 	_add("fire", [_mouse(MOUSE_BUTTON_LEFT), _axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)])
 	_add("release_mouse", [_key(KEY_ESCAPE)])
+	_add("toggle_pixel", [_key(KEY_F3), _button(JOY_BUTTON_BACK)])
 
 
 static func _add(action: StringName, events: Array[InputEvent]) -> void:

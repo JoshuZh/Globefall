@@ -4,11 +4,16 @@
 [ext_resource type="Script" path="res://combat/dummy.gd" id="2"]
 [ext_resource type="Script" path="res://actors/player_camera.gd" id="3"]
 [ext_resource type="Script" path="res://ui/hud.gd" id="4"]
+[ext_resource type="Shader" path="res://assets/shaders/sky.gdshader" id="5"]
+[ext_resource type="Script" path="res://core/post_fx.gd" id="6"]
+[ext_resource type="PackedScene" path="res://assets/models/grunt.glb" id="7"]
+[ext_resource type="PackedScene" path="res://assets/models/shophouse.glb" id="8"]
+[ext_resource type="PackedScene" path="res://assets/models/apartment.glb" id="9"]
+[ext_resource type="PackedScene" path="res://assets/models/ministry.glb" id="10"]
+[ext_resource type="Script" path="res://actors/rig_anim.gd" id="11"]
 
-[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
-sky_top_color = Color(0.45, 0.6, 0.8, 1)
-sky_horizon_color = Color(0.75, 0.8, 0.85, 1)
-ground_horizon_color = Color(0.75, 0.8, 0.85, 1)
+[sub_resource type="ShaderMaterial" id="sky_mat"]
+shader = ExtResource("5")
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("sky_mat")
@@ -17,20 +22,26 @@ sky_material = SubResource("sky_mat")
 background_mode = 2
 sky = SubResource("sky")
 ambient_light_source = 3
-tonemap_mode = 2
+ambient_light_sky_contribution = 1.0
+ambient_light_energy = 0.55
+tonemap_mode = 0
+fog_enabled = true
+fog_light_color = Color(0.54, 0.36, 0.52, 1)
+fog_density = 0.006
+fog_sky_affect = 0.0
 
 [sub_resource type="StandardMaterial3D" id="floor_mat"]
-albedo_color = Color(0.45, 0.5, 0.42, 1)
+albedo_color = Color(0.29, 0.27, 0.33, 1)
 
 [sub_resource type="BoxMesh" id="floor_mesh"]
 material = SubResource("floor_mat")
-size = Vector3(40, 0.2, 40)
+size = Vector3(90, 0.2, 90)
 
 [sub_resource type="BoxShape3D" id="floor_shape"]
-size = Vector3(40, 0.2, 40)
+size = Vector3(90, 0.2, 90)
 
 [sub_resource type="StandardMaterial3D" id="cover_mat"]
-albedo_color = Color(0.6, 0.58, 0.55, 1)
+albedo_color = Color(0.55, 0.54, 0.58, 1)
 
 [sub_resource type="BoxMesh" id="cover_mesh"]
 material = SubResource("cover_mat")
@@ -39,15 +50,17 @@ size = Vector3(3, 1.2, 1)
 [sub_resource type="BoxShape3D" id="cover_shape"]
 size = Vector3(3, 1.2, 1)
 
-[sub_resource type="StandardMaterial3D" id="dummy_mat"]
-albedo_color = Color(0.8, 0.25, 0.2, 1)
-
-[sub_resource type="BoxMesh" id="dummy_mesh"]
-material = SubResource("dummy_mat")
-size = Vector3(1.2, 2.2, 0.6)
-
 [sub_resource type="BoxShape3D" id="dummy_shape"]
-size = Vector3(1.2, 2.2, 0.6)
+size = Vector3(1.2, 2.2, 0.8)
+
+[sub_resource type="BoxShape3D" id="shop_shape"]
+size = Vector3(6, 6.7, 5)
+
+[sub_resource type="BoxShape3D" id="apt_shape"]
+size = Vector3(7, 15, 6)
+
+[sub_resource type="BoxShape3D" id="ministry_shape"]
+size = Vector3(10, 9.5, 9)
 
 [node name="Match" type="Node3D"]
 script = ExtResource("1")
@@ -56,8 +69,15 @@ script = ExtResource("1")
 environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.87, -0.25, 0.43, 0, 0.87, 0.5, -0.5, -0.43, 0.75, 0, 8, 0)
+transform = Transform3D(0.766, -0.413, 0.492, 0, 0.766, 0.643, -0.643, -0.492, 0.587, 0, 10, 0)
+light_color = Color(1, 0.79, 0.6, 1)
 shadow_enabled = true
+directional_shadow_max_distance = 60.0
+
+[node name="Rim" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.707, 0.354, -0.612, 0, 0.866, 0.5, 0.707, 0.354, -0.612, 0, 10, 0)
+light_color = Color(0.33, 0.88, 0.82, 1)
+light_energy = 0.45
 
 [node name="Floor" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
@@ -86,20 +106,59 @@ mesh = SubResource("cover_mesh")
 [node name="Shape" type="CollisionShape3D" parent="CoverB"]
 shape = SubResource("cover_shape")
 
+[node name="Ministry" type="StaticBody3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -17)
+
+[node name="Model" parent="Ministry" instance=ExtResource("10")]
+
+[node name="Shape" type="CollisionShape3D" parent="Ministry"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.75, 0)
+shape = SubResource("ministry_shape")
+
+[node name="ShopWest" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -17, 0, -4)
+
+[node name="Model" parent="ShopWest" instance=ExtResource("8")]
+
+[node name="Shape" type="CollisionShape3D" parent="ShopWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.35, 0)
+shape = SubResource("shop_shape")
+
+[node name="ShopEast" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 17, 0, 6)
+
+[node name="Model" parent="ShopEast" instance=ExtResource("8")]
+
+[node name="Shape" type="CollisionShape3D" parent="ShopEast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.35, 0)
+shape = SubResource("shop_shape")
+
+[node name="Apartment" type="StaticBody3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 16, 0, -12)
+
+[node name="Model" parent="Apartment" instance=ExtResource("9")]
+
+[node name="Shape" type="CollisionShape3D" parent="Apartment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5, 0)
+shape = SubResource("apt_shape")
+
 [node name="Dummy" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -8)
 collision_layer = 4
 collision_mask = 0
 script = ExtResource("2")
 
-[node name="Mesh" type="MeshInstance3D" parent="Dummy"]
-mesh = SubResource("dummy_mesh")
+[node name="Grunt" parent="Dummy" instance=ExtResource("7")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -1.1, 0)
+
+[node name="Anim" type="Node" parent="Dummy/Grunt"]
+script = ExtResource("11")
 
 [node name="Shape" type="CollisionShape3D" parent="Dummy"]
 shape = SubResource("dummy_shape")
 
 [node name="Label" type="Label3D" parent="Dummy"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 billboard = 1
 font_size = 48
 text = "DUMMY"
@@ -110,6 +169,9 @@ text = "DUMMY"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 10)
 current = true
 script = ExtResource("3")
+
+[node name="PostFX" type="MeshInstance3D" parent="Camera"]
+script = ExtResource("6")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("4")
