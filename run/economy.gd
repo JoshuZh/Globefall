@@ -49,6 +49,12 @@ func setup(p_players: Node3D, p_enemies: Node3D, p_session: Node, run_seed: int,
 		luggage.setup(self)
 
 
+## The class a player plays (M8: each player picks their own).
+func _class_id(peer: int) -> String:
+	var p: Node = players.get_node_or_null(str(peer))
+	return str(p._stats.get("id", "courier")) if p != null else "courier"
+
+
 func item(id: String) -> Dictionary:
 	return items_data.get("items", {}).get(id, {})
 
@@ -97,7 +103,7 @@ func on_enemy_killed(type: String, _elite: String, killer: int) -> void:
 	if p == null:
 		return
 	var base: float = float(session.enemy_data.get(type, {}).get("cash", 1))
-	var mult: float = 1.0 + float(class_stats.get("cash_bonus", 0.0)) + float(p.items.get("cash_pct", 0.0))
+	var mult: float = 1.0 + float(p._stats.get("cash_bonus", 0.0)) + float(p.items.get("cash_pct", 0.0))
 	p.cash += int(round(base * mult * Modifiers.get_fx("cash_mult")))
 
 
@@ -108,7 +114,7 @@ func on_phase(phase: String) -> void:
 		if session.wave_index > 0 or p.cash > 0:
 			p.cash += WAVE_BONUS
 		var st: Dictionary = _host_state(p.peer_id)
-		st["offers"] = loot.shop_offers(st["rng"], class_stats.get("id", "courier"), _taken)
+		st["offers"] = loot.shop_offers(st["rng"], _class_id(p.peer_id), _taken)
 		_send_offers(p.peer_id)
 
 
@@ -182,12 +188,12 @@ func _apply(p: Node) -> void:
 
 func _open_crate(peer: int) -> void:
 	var st: Dictionary = _host_state(peer)
-	var r: Dictionary = loot.open_crate(st["rng"], st["since_good"], class_stats.get("id", "courier"), _taken)
+	var r: Dictionary = loot.open_crate(st["rng"], st["since_good"], _class_id(peer), _taken)
 	if tally.is_valid():
 		tally.call(peer, "crates", 1)
 	st["since_good"] = r["since_good"]
 	st["cursed"] = r["cursed"]
-	r["strip"] = loot.strip(st["rng"], 24, class_stats.get("id", "courier"))
+	r["strip"] = loot.strip(st["rng"], 24, _class_id(peer))
 	grant(peer, r["item"], false)  # the scanner reveals it
 	_send(peer, "_crate_result", [r])
 

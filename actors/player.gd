@@ -12,6 +12,7 @@ const RigAnim := preload("res://actors/rig_anim.gd")
 const Progression := preload("res://run/progression.gd")
 const Aim := preload("res://combat/aim.gd")
 const Moves := preload("res://actors/player_moves.gd")
+const GameData := preload("res://core/game_data.gd")
 const COLORS: Array[Color] = [Color(0.95, 0.55, 0.15), Color(0.2, 0.6, 0.95), Color(0.4, 0.85, 0.35), Color(0.85, 0.35, 0.8)]
 
 var peer_id: int = 1
@@ -50,6 +51,7 @@ var slide_cd: float = 0.0
 var slide_dir: Vector3 = Vector3.FORWARD
 var aiming: bool = false  # fired in the last 0.6 s: gun arm up
 var speed_mult: float = 1.0  # class specials (run/class_kit.gd)
+var damage_buff: float = 1.0  # class specials (Rage)
 var iframes: float = 0.0  # seconds of dodge invulnerability left (host)
 var _stats: Dictionary = {}
 var _shape: CollisionShape3D
@@ -87,7 +89,8 @@ func is_standing() -> bool:
 
 func damage_mult() -> float:
 	var m: float = progression.damage_mult() if progression != null else 1.0
-	return m * (1.0 + float(items.get("damage_pct", 0.0))) * (0.85 if outrage > 0.0 else 1.0)
+	var hurt: float = 1.0 + float(_stats.get("hurt_damage", 0.0)) * (1.0 - hp / maxf(max_hp, 1.0))  # Boxer passive
+	return m * (1.0 + float(items.get("damage_pct", 0.0))) * (0.85 if outrage > 0.0 else 1.0) * hurt * damage_buff
 
 
 func fire_rate_mult() -> float:
@@ -196,6 +199,8 @@ func reset_progress(level_rules: Dictionary) -> void:
 
 ## Client only: take the host's latest state.
 func apply_remote(s: Dictionary) -> void:
+	if str(s.get("cls", "courier")) != str(_stats.get("id", "courier")):
+		set_class(GameData.class_stats(str(s["cls"])))  # a remote player changed class
 	_target_pos = s["pos"]
 	yaw = s["yaw"]
 	pitch = s["pitch"]
@@ -263,6 +268,35 @@ func _update_blades() -> void:
 		_blades[k].rotation = Vector3(0, -a, 0)
 
 
+## The class model (stats "model", default the Courier), with its rig animator.
+func _swap_model() -> void:
+	if _model != null:
+		remove_child(_model)
+		_model.queue_free()
+	var path: String = "res://assets/models/%s.glb" % _stats.get("model", "courier")
+	_model = (load(path) as PackedScene).instantiate() if ResourceLoader.exists(path) else COURIER_MODEL.instantiate()
+	_model.name = "Model"
+	add_child(_model)
+	Toon.apply(_model)
+	var anim: Node = RigAnim.new()
+	anim.name = "Anim"
+	anim.set("run_speed", speed)
+	_model.add_child(anim)
+
+
+## M8: change class (between waves). Keeps level, items and cash.
+func set_class(stats: Dictionary) -> void:
+	_stats = stats
+	base_hp = float(stats.get("max_hp", 100.0))
+	base_speed = float(stats.get("speed", 7.0))
+	sprint_multiplier = float(stats.get("sprint_multiplier", 1.4))
+	jump_velocity = float(stats.get("jump_velocity", 7.5))
+	_recalc_max_hp()
+	hp = max_hp
+	apply_items(items)
+	_swap_model()
+
+
 func _build_model(color: Color) -> void:
 	var shape := CollisionShape3D.new()
 	_shape = shape
@@ -272,14 +306,7 @@ func _build_model(color: Color) -> void:
 	shape.shape = capsule
 	shape.position.y = 0.9
 	add_child(shape)
-	_model = COURIER_MODEL.instantiate()
-	_model.name = "Model"
-	add_child(_model)
-	Toon.apply(_model)
-	var anim: Node = RigAnim.new()
-	anim.name = "Anim"
-	anim.set("run_speed", speed)
-	_model.add_child(anim)
+	_swap_model()
 	_tag = Label3D.new()
 	_tag.set_meta("name", "P%d" % (COLORS.find(color) + 1))
 	_tag.text = _tag.get_meta("name")

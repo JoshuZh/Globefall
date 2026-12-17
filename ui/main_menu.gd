@@ -86,6 +86,7 @@ func _start_match() -> void:
 	arena.set("bot", _bot)
 	arena.set("resume", _resume)
 	arena.set("stamps", SaveGame.load_profile().get("stamps", []))
+	arena.set("my_class", _class_choice())
 	_resume = {}
 	add_child(arena)
 	_menu.hide()
@@ -142,9 +143,34 @@ func _build_menu() -> void:
 	steam_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_menu.add_child(steam_note)
 	_menu.add_child(_pixel_picker())
+	_menu.add_child(_class_picker())
 	_menu.add_child(_stamp_picker())
 	_status = Label.new()
 	_menu.add_child(_status)
+
+
+## M8: pick a class (locked ones show how to unlock them). Saved in the profile.
+func _class_picker() -> Control:
+	var pick := OptionButton.new()
+	var profile: Dictionary = SaveGame.load_profile()
+	var all: Dictionary = preload("res://core/game_data.gd").load_json("classes.json")
+	for c: Array in preload("res://core/unlocks.gd").classes(profile):
+		var d: Dictionary = all[c[0]]
+		pick.add_item("Class: %s (%d HP)%s" % [d.get("name", c[0]), int(d.get("max_hp", 100)), "" if c[1] else "   locked: %s" % d.get("unlock", {}).get("text", "")])
+		pick.set_item_metadata(pick.item_count - 1, c[0])
+		pick.set_item_disabled(pick.item_count - 1, not c[1])
+		if c[0] == str(profile.get("class", "courier")) and c[1]:
+			pick.select(pick.item_count - 1)
+	pick.item_selected.connect(func(i: int) -> void: SaveGame.save_profile_key("class", str(pick.get_item_metadata(i))))
+	return pick
+
+
+func _class_choice() -> String:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var i: int = args.find("--class")
+	if i >= 0 and i + 1 < args.size():
+		return args[i + 1]  # debug and bots
+	return str(SaveGame.load_profile().get("class", "courier"))
 
 
 ## Passport Stamps (M6C): unlocked ones can be ticked, up to 5.

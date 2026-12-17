@@ -2,7 +2,7 @@ extends Node
 ## Class abilities (M8): secondary (RMB), special (F) and dodge (V), with
 ## cooldowns, from the player's class data (data/classes.json). Host
 ## simulates; clients draw parcels and read cooldowns from encode().
-## Kinds so far: parcel_bomb (secondary), sprint_burst (special).
+## Kinds so far: parcel_bomb, ground_slam (secondary); sprint_burst, rage (special).
 
 const Effects := preload("res://run/kit_effects.gd")
 const Modifiers := preload("res://run/modifiers.gd")
@@ -50,6 +50,7 @@ func step(p: Node3D, input: PlayerInput, delta: float) -> bool:
 		s["buff"] = float(s["buff"]) - delta
 		if s["buff"] <= 0.0:
 			p.speed_mult = 1.0
+			p.damage_buff = 1.0
 			p.apply_items(p.items)
 	if not p.is_standing() or p.riding:
 		s["dodge_t"] = 0.0
@@ -83,6 +84,8 @@ func _secondary(p: Node3D, d: Dictionary) -> void:
 	match str(d.get("kind", "")):
 		"parcel_bomb":
 			bombs.append([Effects.throw_point(p, float(d.get("throw", 16.0))), float(d.get("fuse", 1.0)), p.peer_id, float(d.get("damage", 40)), float(d.get("radius", 4.0))])
+		"ground_slam":
+			blast(p.global_position, float(d.get("radius", 5.0)), float(d.get("damage", 45)) * p.damage_mult(), p.peer_id)
 
 
 func _special(p: Node3D, d: Dictionary) -> void:
@@ -91,6 +94,9 @@ func _special(p: Node3D, d: Dictionary) -> void:
 			st(p.peer_id)["buff"] = float(d.get("seconds", 4.0))
 			p.speed_mult = float(d.get("speed_mult", 1.6))
 			p.apply_items(p.items)
+		"rage":
+			st(p.peer_id)["buff"] = float(d.get("seconds", 6.0))
+			p.damage_buff = float(d.get("damage_mult", 1.5))
 
 
 ## Host tick for things in the world (parcel fuses).

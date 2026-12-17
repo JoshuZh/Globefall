@@ -18,6 +18,7 @@ const GameData := preload("res://core/game_data.gd")
 const InputSetup := preload("res://core/input_setup.gd")
 const Toon := preload("res://core/toon.gd")
 const Modifiers := preload("res://run/modifiers.gd")
+const SnapExtras := preload("res://run/snapshot_extras.gd")
 const INPUT_TIMEOUT: float = 0.5
 const FALL_LIMIT: float = -20.0
 const SNAPSHOT_EVERY: int = 2  # physics ticks
@@ -25,6 +26,8 @@ const SNAPSHOT_EVERY: int = 2  # physics ticks
 var input_override: PlayerInput = null  # tests set this instead of devices
 var bot: bool = false  # debug autopilot, see run/bot.gd
 var kit: Node  # class abilities (run/class_kit.gd)
+var my_class: String = "courier"  # picked in the menu; sent to the host once (M8)
+var _class_sent: bool = false
 var stamps: Array = []  # Passport Stamps the host equipped (run/run_rules.gd)
 var resume: Dictionary = {}  # a saved run to continue (core/save_game.gd), host only
 var run_seed: int = 0
@@ -123,6 +126,9 @@ func change_city(id: String) -> void:
 func _physics_process(delta: float) -> void:
 	_time += delta
 	_tick += 1
+	if not _class_sent and players.has_node(str(multiplayer.get_unique_id())):
+		_class_sent = true
+		request_class.rpc_id(1, my_class)
 	var local: PlayerInput = Bot.input(self, _time) if bot else (input_override if input_override != null else camera.read_input())
 	if multiplayer.is_server():
 		_inputs[1] = local
@@ -196,7 +202,7 @@ func _step_host(delta: float) -> void:
 			p.velocity = Vector3.ZERO
 		if input.fire and p.is_standing() and Heat.can_fire(p) and _pistols[id].try_fire(_time, p.fire_rate_mult() * Modifiers.get_fx("fire_rate_mult")):
 			Heat.on_shot(p, city.weather())
-			for s: Array in HostActions.fire(self, p, _pistols[id], _fx_rng):
+			for s: Array in (HostActions.melee(self, p, _pistols[id]) if _pistols[id].kind == "melee" else HostActions.fire(self, p, _pistols[id], _fx_rng)):
 				_show_shot(s[0], s[1])
 				for peer: int in _connected_ready_peers():
 					_shot_fx.rpc_id(peer, s[0], s[1])
@@ -220,14 +226,7 @@ func _step_host(delta: float) -> void:
 	city.allies.step(delta)
 	if _tick % SNAPSHOT_EVERY == 0:
 		var snap: Dictionary = Snapshot.encode(players.get_children(), enemies.encode(), projectiles.encode(), session.encode(), city.encode())
-		snap["k"] = kit.encode()  # cooldowns, parcels, blasts
-		if session.phase in ["globe", "flight", "victory"] or _tick % 30 == 0:
-			snap["r"] = run.encode()  # rarely changes in a city; keeps packets under the MTU
-		if session.phase in ["globe", "flight"] or _tick % 30 == 0 or not economy.luggage.pending.is_empty():
-			snap["l"] = economy.luggage.encode()  # carousel, lockers, full-bag choices, souvenirs
-		if run.story.version != _story_sent or _tick % 30 == 0:
-			snap["t"] = run.story.encode()
-			_story_sent = run.story.version
+		SnapExtras.add(self, snap, _tick)  # run, story, kit, luggage (run/snapshot_extras.gd)
 		for id: int in _connected_ready_peers():
 			_receive_snapshot.rpc_id(id, snap)
 
@@ -269,19 +268,25 @@ func _receive_snapshot(data: Variant) -> void:
 	projectiles.apply_snapshot(s["shots"])
 	session.apply_snapshot(s["session"])
 	city.apply_snapshot(s["city"])
-	if data is Dictionary and (data as Dictionary).has("r"):
-		run.apply_snapshot(data["r"])
-	if data is Dictionary and (data as Dictionary).has("t"):
-		run.story.apply_snapshot(data["t"])
-	if data is Dictionary and (data as Dictionary).has("k"):
-		kit.apply_snapshot(data["k"])
-	if data is Dictionary and (data as Dictionary).has("l"):
-		economy.luggage.apply_snapshot(data["l"])
+	SnapExtras.apply(self, data)
 
 
 @rpc("authority", "call_remote", "unreliable")
 func _shot_fx(from: Vector3, to: Vector3) -> void:
 	_show_shot(from, to)
+
+
+## A player picks a class (not mid-wave). Level, items and cash stay.
+@rpc("any_peer", "call_local", "reliable")
+func request_class(class_id: String) -> void:
+	var id: int = multiplayer.get_remote_sender_id()
+	id = id if id != 0 else 1
+	var p: Node = players.get_node_or_null(str(id))
+	var st: Dictionary = GameData.class_stats(class_id)
+	if not multiplayer.is_server() or p == null or st.is_empty() or session.phase == "active":
+		return
+	p.set_class(st)
+	_pistols[id] = PistolScript.new(st.get("primary", {}))
 
 
 func _add_player(id: int) -> void:

@@ -6,10 +6,22 @@
 		"sprint_multiplier": 1.4,
 		"jump_velocity": 7.5,
 		"crouch_speed": 0.5, "slide_boost": 1.35, "slide_time": 0.8, "slide_cooldown": 0.5,
-		"cash_bonus": 0.2,
+		"cash_bonus": 0.2, "model": "courier",
+		"passive": "Bonus cash from every kill (+20%)",
 		"primary": { "name": "Pistol", "damage": 12, "shots_per_second": 4, "range": 80 },
 		"secondary": { "name": "Parcel bomb", "kind": "parcel_bomb", "cooldown": 6.0, "damage": 40, "radius": 4.0, "fuse": 1.0, "throw": 16.0 },
 		"special": { "name": "Sprint burst", "kind": "sprint_burst", "cooldown": 18.0, "seconds": 4.0, "speed_mult": 1.6 },
 		"dodge": { "distance": 6.0, "seconds": 0.22, "cooldown": 4.0, "iframes": 0.3 }
+	},
+	"boxer": {
+		"name": "Street Boxer", "model": "boxer", "unlock": { "stat": "cities_freed", "at": 1, "text": "free 1 city" },
+		"max_hp": 150, "speed": 6.0, "sprint_multiplier": 1.4, "jump_velocity": 7.2,
+		"crouch_speed": 0.5, "slide_boost": 1.3, "slide_time": 0.7, "slide_cooldown": 0.5,
+		"hurt_damage": 0.6,
+		"passive": "Hits harder the more hurt you are (up to +60%)",
+		"primary": { "name": "Fists", "kind": "melee", "damage": 22, "shots_per_second": 2.5, "range": 2.6 },
+		"secondary": { "name": "Ground slam", "kind": "ground_slam", "cooldown": 7.0, "damage": 45, "radius": 5.0 },
+		"special": { "name": "Rage", "kind": "rage", "cooldown": 20.0, "seconds": 6.0, "damage_mult": 1.5 },
+		"dodge": { "distance": 5.0, "seconds": 0.22, "cooldown": 4.0, "iframes": 0.3 }
 	}
 }

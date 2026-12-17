@@ -37,18 +37,21 @@ static func input(m: Node, time: float) -> PlayerInput:
 		stand_off = 1.0
 		target = null
 	input.ready = input.ready or m.run.events.kind == "distress"
+	var melee: bool = str(me._stats.get("primary", {}).get("kind", "")) == "melee"
+	if melee and target != null:
+		stand_off = 1.4  # fists and batons: get close
 	var space: PhysicsDirectSpaceState3D = m.get_world_3d().direct_space_state
 	var aim: Vector3 = Vector3.ZERO
 	var can_see: bool = false
 	if target != null:
 		aim = target.global_position + (Vector3.ZERO if target is StaticBody3D else Vector3(0, 1.2 if target != boss else 1.5, 0))
 		can_see = me.global_position.distance_to(aim) < 32.0 and space.intersect_ray(PhysicsRayQueryParameters3D.create(me.global_position + Vector3(0, 1.6, 0), aim, 1)).is_empty()
-	var dir: Vector3 = _travel(m, me, goal) if me.global_position.distance_to(goal) > stand_off and not (can_see and target != boss and me.global_position.distance_to(goal) < 12.0) else Vector3.ZERO
+	var dir: Vector3 = _travel(m, me, goal) if me.global_position.distance_to(goal) > stand_off and not (can_see and target != boss and me.global_position.distance_to(goal) < (2.0 if melee else 12.0)) else Vector3.ZERO
 	if can_see:
 		input.yaw = Aim.yaw_to(me.global_position, aim)
 		var flat: float = Vector2(aim.x - me.global_position.x, aim.z - me.global_position.z).length()
 		m.camera.pitch = clampf(atan2(aim.y - me.global_position.y - 1.9, flat), -1.0, 1.0)
-		input.fire = me.heat < 85.0 or fmod(time, 1.0) < 0.3  # ease off before the gun jams
+		input.fire = (me.heat < 85.0 or fmod(time, 1.0) < 0.3) and (not melee or me.global_position.distance_to(aim) < 3.5)  # ease off before the gun jams
 	elif dir != Vector3.ZERO:
 		input.yaw = atan2(-dir.x, -dir.z)
 		m.camera.pitch = -0.05
@@ -56,7 +59,7 @@ static func input(m: Node, time: float) -> PlayerInput:
 	input.move = Vector2(local.x, -local.z)
 	input.sprint = dir != Vector3.ZERO and not can_see
 	input.crouch = input.sprint and fmod(time + me.peer_id % 7, 6.0) < 0.5  # a slide now and then
-	input.secondary = can_see and me.global_position.distance_to(aim) < 15.0 and fmod(time, 0.6) < 0.3  # parcel bombs
+	input.secondary = can_see and me.global_position.distance_to(aim) < (4.0 if melee else 15.0) and fmod(time, 0.6) < 0.3  # parcel bombs, slams
 	input.special = input.sprint and fmod(time, 10.0) < 0.3
 	input.dodge = can_see and fmod(time + me.peer_id % 5, 7.0) < 0.1
 	_finish_boss(m)

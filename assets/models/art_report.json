@@ -20,6 +20,13 @@
     "problems": [],
     "tris": 36
   },
+  "boxer": {
+    "floating": [],
+    "kind": "player",
+    "parts": 25,
+    "problems": [],
+    "tris": 736
+  },
   "brute": {
     "floating": [],
     "kind": "enemy",

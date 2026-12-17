@@ -51,13 +51,14 @@ func test_input_rejects_bad_data() -> void:
 
 
 func test_snapshot_round_trip() -> void:
-	var entry: Array = [7, Vector3(1, 2, 3), 0.5, -0.1, 88.0, 110.0, 1, 2.0, 3.0, 2, 12.0, 67.5, 140, 0.0, 30.0, 0.0]
+	var entry: Array = [7, Vector3(1, 2, 3), 0.5, -0.1, 88.0, 110.0, 1, 2.0, 3.0, 2, 12.0, 67.5, 140, 0.0, 30.0, 0.0, "boxer"]
 	var raw: Dictionary = {"p": [entry], "e": PackedFloat32Array([1, 2]), "x": PackedFloat32Array(), "s": [0]}
 	var s: Dictionary = Snapshot.decode(raw)
 	check_eq(s["players"][0]["id"], 7, "id")
 	check_eq(s["players"][0]["pos"], Vector3(1, 2, 3), "pos")
 	check(s["players"][0]["downed"] and not s["players"][0]["dead"], "flags")
 	check_eq(s["players"][0]["level"], 2, "level")
+	check_eq(s["players"][0]["cls"], "boxer", "class id")
 	check_eq(s["enemies"].size(), 2, "enemy floats")
 	check(Snapshot.decode([1.0]).is_empty(), "array snapshot accepted")
 	check(Snapshot.decode({"p": [["bad"]], "e": PackedFloat32Array(), "x": PackedFloat32Array(), "s": []}).is_empty(), "bad entry accepted")

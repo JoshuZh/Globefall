@@ -77,3 +77,60 @@ func test_courier_kit() -> void:
 		check(p.global_position.distance_to(start) > 4.0, "dodge moved %.1f m" % p.global_position.distance_to(start))
 		check(host.kit.st(1)["dodge"] > 2.0, "dodge cooldown started")
 	await _finish()
+
+
+func test_unlocks_follow_the_profile() -> void:
+	var U := preload("res://core/unlocks.gd")
+	var none: Dictionary = {}
+	for c: Array in U.classes(none):
+		check_eq(c[1], c[0] == "courier", "%s unlocked on a new profile" % c[0])
+	var some: Dictionary = {"cities_freed": 1}
+	check(U.classes(some).any(func(c: Array) -> bool: return c[0] == "boxer" and c[1]), "boxer after freeing 1 city")
+
+
+func test_boxer_picked_and_synced() -> void:
+	var s: RefCounted = _env()
+	if await s._setup():
+		var host: Node = s._host_match()
+		var client: Node = s._client_match()
+		var cid: int = s._client_net.my_id()
+		host.session._set_phase("intermission", 9999.0)
+		await s._wait(func() -> bool: return client._class_sent and host._class_sent)
+		await s._frames(10)  # their own first picks (Courier) land first
+		client.request_class.rpc_id(1, "boxer")
+		var b: Node3D = s._player(host, cid)
+		check(await s._wait(func() -> bool: return b._stats.get("id", "") == "boxer"), "host did not switch the client to boxer")
+		check_near(b.max_hp, 150.0, 0.01, "boxer HP")
+		var cb: Node3D = s._player(client, cid)
+		check(await s._wait(func() -> bool: return cb._stats.get("id", "") == "boxer" and cb._model.find_child("arm_R", true, false) != null), "client did not see its new class and model")
+		host.request_class("boxer")
+		host.session._set_phase("active", 9999.0)
+		host.request_class("courier")
+		check_eq(s._player(host, 1)._stats.get("id", ""), "boxer", "no class change mid-wave")
+		host.session._set_phase("intermission", 9999.0)
+		host.request_class("boxer")  # the host too
+		var p: Node3D = s._player(host, 1)
+		check_eq(p._stats.get("id", ""), "boxer", "host is a boxer")
+		p.position = host.city.player_spawn(0)
+		p.yaw = 0.0
+		await s._frames(3)
+		var front: Vector3 = p.global_position + Vector3(0, 0, -1.8)
+		var e: Node = host.enemies.spawn("grunt", "", front, 9999.0)
+		var behind: Node = host.enemies.spawn("grunt", "", p.global_position + Vector3(0, 0, 2.2), 9999.0)
+		var hp: float = e.hp
+		var bhp: float = behind.hp
+		preload("res://run/host_actions.gd").melee(host, p, host._pistols[1])
+		check(e.hp < hp, "a punch hits the enemy in front")
+		check_near(behind.hp, bhp, 0.01, "a punch misses the enemy behind")
+		var full: float = p.damage_mult()
+		p.hp = p.max_hp * 0.5
+		check_near(p.damage_mult(), full * 1.3, 0.01, "hurt boxer hits harder")
+		host.kit.st(1)["spec"] = 0.0
+		await _tap(host, "special")
+		check_near(p.damage_buff, 1.5, 0.01, "rage")
+		host.kit.st(1)["sec"] = 0.0
+		var e2: Node = host.enemies.spawn("grunt", "", p.global_position + Vector3(3, 0, 0), 9999.0)
+		var hp2: float = e2.hp
+		await _tap(host, "secondary")
+		check(not e2.active or e2.hp < hp2 - 40.0, "ground slam hits around you")
+	await _finish()

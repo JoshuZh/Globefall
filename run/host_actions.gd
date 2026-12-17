@@ -56,3 +56,20 @@ static func fire(m: Node, p: Node3D, pistol: RefCounted, rng: SeededRng) -> Arra
 		segments.append_array(HitRules.resolve(m, p, hit2["collider"], pistol.damage * p.damage_mult(), rng))
 	m.enemies.noise(p.global_position, p)
 	return segments
+
+
+## A melee swing (M8 fists, baton): every enemy in a cone in front, within
+## reach; the boss if it is in reach. No tracer segments.
+static func melee(m: Node, p: Node3D, weapon: RefCounted) -> Array:
+	var fwd: Vector3 = Basis(Vector3.UP, p.yaw) * Vector3.FORWARD
+	var dmg: float = weapon.damage * p.damage_mult()
+	for e: Node3D in m.enemies.live_enemies():
+		var to: Vector3 = e.global_position - p.global_position
+		to.y = 0.0
+		if to.length() <= weapon.weapon_range and (to.length() < 0.8 or fwd.dot(to.normalized()) > 0.5):
+			m.enemies.hit(e, dmg, p.peer_id)
+	var boss: Node3D = m.city.boss
+	if boss.active and boss.global_position.distance_to(p.global_position) <= weapon.weapon_range + 3.0:
+		HitRules.hit_boss(m, dmg, "body")
+	m.enemies.noise(p.global_position, p)
+	return []

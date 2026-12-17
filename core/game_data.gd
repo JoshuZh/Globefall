@@ -20,4 +20,7 @@ static func load_json(file_name: String) -> Dictionary:
 
 static func class_stats(class_id: String) -> Dictionary:
 	var all: Dictionary = load_json("classes.json")
-	return all.get(class_id, {})
+	var d: Dictionary = all.get(class_id, {}).duplicate(true)
+	if not d.is_empty():
+		d["id"] = class_id
+	return d

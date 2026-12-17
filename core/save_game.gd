@@ -83,3 +83,11 @@ static func save_stamps(stamps: Array, path: String = PROFILE_PATH) -> void:
 	p["stamps"] = stamps
 	p["version"] = VERSION
 	_write(path, p)
+
+
+## One profile setting (M8: the chosen class).
+static func save_profile_key(key: String, value: Variant, path: String = PROFILE_PATH) -> void:
+	var p: Dictionary = load_profile(path)
+	p[key] = value
+	p["version"] = VERSION
+	_write(path, p)
