@@ -33,6 +33,9 @@ var call_crew: Callable  # (crew: Dictionary)
 var arena_centre: Vector3 = Vector3.ZERO  # it stays in its boss area (set by the city)
 var arena_radius: float = 0.0
 var vents: Array[Vector3] = []  # weak points, model space
+var lend: Dictionary = {}  # a gimmick borrowed from an allied ruler (M6C)
+var lend_uses: int = 0
+var _lend_t: float = 0.0
 var _rock_t: float = 0.0
 var _model: Node3D
 var _boom: Node3D
@@ -118,6 +121,9 @@ func activate(pos: Vector3, p_hp: float) -> void:
 	phase2 = false
 	crew_called = 0
 	_rock_t = 0.0
+	_lend_t = 0.0
+	lend = {}
+	lend_uses = 0
 	yaw = 0.0
 	active = true
 	visible = true
@@ -202,9 +208,25 @@ func step(delta: float, standing: Array) -> void:
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	rotation.y = yaw
 	move_and_slide()
+	_lend_step(delta, standing)
 	var off := Vector3(global_position.x - arena_centre.x, 0, global_position.z - arena_centre.z)
 	if arena_radius > 0.0 and off.length() > arena_radius:
 		global_position -= off.normalized() * (off.length() - arena_radius)
+
+
+## The allied ruler's gimmick at half strength, on its own counter.
+func _lend_step(delta: float, standing: Array) -> void:
+	if lend_uses <= 0 or lend.is_empty():
+		return
+	_lend_t += delta
+	if _lend_t < float(lend.get("every", 20.0)):
+		return
+	_lend_t = 0.0
+	lend_uses -= 1
+	if lend.get("kind", "") == "rocks":
+		fire_rocks.call(global_position + Vector3(0, 3.0, 0), standing, int(lend.get("count", 2)))
+	else:
+		call_crew.call(lend.get("crew", {}))
 
 
 func _set_state(s: State) -> void:

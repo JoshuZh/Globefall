@@ -1,4 +1,5 @@
 extends PanelContainer
+const Modifiers := preload("res://run/modifiers.gd")
 ## The Quartermaster's shop. Opens with E next to the Quartermaster between
 ## waves; the host checks every purchase. Crate odds are always shown.
 
@@ -114,10 +115,10 @@ func _refresh() -> void:
 			continue
 		var it: Dictionary = _economy.item(id)
 		var r: Dictionary = loot.rarity(it["rarity"])
-		b.text = "  %s  [%s]  $%d\n  %s" % [it["name"], r["name"], loot.price(id), it["desc"]]
+		b.text = "  %s  [%s]  $%d\n  %s" % [it["name"], r["name"], _economy.price_of(id), it["desc"]]
 		b.add_theme_color_override("font_color", Color(r["color"]))
-		b.disabled = me.cash < loot.price(id)
-	var crate_price: int = int(_economy.items_data.get("crate_price", 60))
+		b.disabled = me.cash < _economy.price_of(id)
+	var crate_price: int = int(round(float(_economy.items_data.get("crate_price", 60)) * Modifiers.get_fx("price_mult")))
 	_crate.text = "Supply Crate  $%d  (paid with cash earned this run)" % crate_price
 	_crate.disabled = me.cash < crate_price
 	var inv: RefCounted = _economy.inventory(me.peer_id)

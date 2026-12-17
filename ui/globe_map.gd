@@ -18,6 +18,7 @@ var _cards: VBoxContainer
 var _spin: float = 0.0
 var _shown_options: Array = []
 var _full: bool = false  # standing at the map table
+var _orders: Label  # Emergency Orders on the table (M6C), keys 4-6
 
 
 func _ready() -> void:
@@ -39,6 +40,15 @@ func _ready() -> void:
 	_cards.offset_top = -140
 	_cards.add_theme_constant_override("separation", 12)
 	add_child(_cards)
+	_orders = Label.new()
+	_orders.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_orders.offset_left = 30
+	_orders.offset_top = -230
+	_orders.offset_right = 700
+	_orders.add_theme_font_size_override("font_size", 17)
+	_orders.add_theme_color_override("font_outline_color", Color.BLACK)
+	_orders.add_theme_constant_override("outline_size", 6)
+	add_child(_orders)
 	visible = false
 
 
@@ -62,10 +72,12 @@ func _process(delta: float) -> void:
 		var id: String = leg["id"]
 		var info: Dictionary = run.city_info(id)
 		b.disabled = not leg["open"]
-		b.text = "[%d] %s  %d km%s\n%s, \"%s\"\n%s" % [i + 1, str(info.get("name", id)).to_upper(), int(leg["km"]), "  (your vote)" if mine == id else "",
-			info.get("ruler", ""), info.get("title", ""), ("CLOSED: " + str(leg["why"])) if not leg["open"] else "Weather: %s    Votes: %d%s" % [info.get("weather", {}).get("name", "clear"), run.votes.values().count(id), ("   (" + str(leg["why"]) + ")") if leg["why"] != "" else ""]]
+		var ally: String = str(run.rules.alliances.get(id, ""))
+		b.text = "[%d] %s  %d km%s\n%s, \"%s\"%s\n%s" % [i + 1, str(info.get("name", id)).to_upper(), int(leg["km"]), "  (your vote)" if mine == id else "",
+			info.get("ruler", ""), info.get("title", ""), ("  + ALLY " + str(run.city_info(ally).get("ruler", ""))) if ally != "" else "", ("CLOSED: " + str(leg["why"])) if not leg["open"] else "Weather: %s    Votes: %d%s" % [info.get("weather", {}).get("name", "clear"), run.votes.values().count(id), ("   (" + str(leg["why"]) + ")") if leg["why"] != "" else ""]]
 	_title.text = "WHERE NEXT?  City %d of %d   Doom %d%%\nHull %d%%   Vote with 1-%d.  Take-off in %d" % [run.route.size() + 1, int(run.cfg.get("cities_per_run", 3)),
 		int(_m.session.doom.value), int(run.plane.hull), run.legs.size(), ceili(maxf(_m.session.timer, 0.0))]
+	_orders.text = _order_text(run)
 	queue_redraw()
 
 
@@ -84,6 +96,19 @@ func _build_cards(options: Array) -> void:
 		_cards.add_child(b)
 
 
+func _order_text(run: Node) -> String:
+	if run.rules.offers.is_empty():
+		return ""
+	var mine: String = str(run.rules.votes.get(_m.multiplayer.get_unique_id(), ""))
+	var lines: PackedStringArray = ["EMERGENCY ORDER (lasts the run). Vote with 4-6:"]
+	for i: int in run.rules.offers.size():
+		var o: Dictionary = run.rules.order_info(run.rules.offers[i])
+		lines.append("[%d] %s: %s   votes %d%s" % [i + 4, o.get("name", ""), o.get("text", ""), run.rules.votes.values().count(run.rules.offers[i]), "  (yours)" if mine == run.rules.offers[i] else ""])
+	if not run.rules.orders.is_empty():
+		lines.append("In force: " + ", ".join(PackedStringArray(run.rules.orders.map(func(o: String) -> String: return str(run.rules.order_info(o).get("name", o))))))
+	return "\n".join(lines)
+
+
 func vote(city_id: String) -> void:
 	_m.run.request_vote.rpc_id(1, city_id)
 
@@ -92,6 +117,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var n: int = (event as InputEventKey).keycode - KEY_1
+	if n >= 3 and n - 3 < _m.run.rules.offers.size():
+		_m.run.request_order.rpc_id(1, _m.run.rules.offers[n - 3])
+		get_viewport().set_input_as_handled()
+		return
 	if n >= 0 and n < _m.run.legs.size() and _m.run.legs[n]["open"]:
 		vote(_m.run.legs[n]["id"])
 		get_viewport().set_input_as_handled()

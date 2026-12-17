@@ -3,6 +3,8 @@ extends RefCounted
 ## result before any animation. Crates use the rarity odds with a pity rule
 ## (Classified or better at least every N crates); One-of-Ones drop once per run.
 
+const Modifiers := preload("res://run/modifiers.gd")
+
 const SeededRng := preload("res://core/rng.gd")
 
 var data: Dictionary
@@ -75,7 +77,7 @@ func roll_item(rng: SeededRng, rarity_id: String, class_id: String, taken: Dicti
 ## Returns {item, rarity, cursed (item id or ""), since_good (new value)}.
 func open_crate(rng: SeededRng, since_good: int, class_id: String, taken: Dictionary) -> Dictionary:
 	var good: int = rarity_rank(str(data.get("pity_min_rarity", "classified")))
-	var forced: bool = since_good + 1 >= int(data.get("pity_every", 8))
+	var forced: bool = since_good + 1 >= maxi(2, int(data.get("pity_every", 8)) + int(Modifiers.get_fx("pity_add")))
 	var r: String = roll_rarity(rng, good if forced else 0)
 	var id: String = roll_item(rng, r, class_id, taken)
 	var got: String = str(item(id).get("rarity", r))
@@ -93,8 +95,9 @@ func open_crate(rng: SeededRng, since_good: int, class_id: String, taken: Dictio
 func shop_offers(rng: SeededRng, class_id: String, taken: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	var top: int = rarity_rank("legendary")
-	for i: int in int(data.get("shop_offers", 3)) * 4:
-		if out.size() >= int(data.get("shop_offers", 3)):
+	var count: int = maxi(1, int(data.get("shop_offers", 3)) + int(Modifiers.get_fx("offers_add")))
+	for i: int in count * 4:
+		if out.size() >= count:
 			break
 		var r: String = roll_rarity(rng)
 		if rarity_rank(r) > top:

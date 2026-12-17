@@ -6,7 +6,7 @@ extends RefCounted
 
 static func revive_step(s: Node, delta: float, inputs: Dictionary) -> void:
 	var death: Dictionary = s.rules.get("death", {})
-	var need: float = float(death.get("revive_seconds", 4.0))
+	var need: float = float(death.get("revive_seconds", 4.0)) * preload("res://run/modifiers.gd").get_fx("revive_mult")
 	var reach: float = float(death.get("revive_range", 2.2))
 	for p: Node3D in s.players.get_children():
 		if not p.downed:

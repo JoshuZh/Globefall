@@ -1,0 +1,14 @@
+{
+	"_note": "M6C Passport Stamps: equip up to 5 before a run (main menu), unlocked by profile milestones (unlock.stat >= unlock.at in user://profile.json). The host's stamps apply to the whole team. Kinds: universal, class, holographic (bends a rule).",
+	"max_equipped": 5,
+	"frequent_flyer": { "name": "Frequent Flyer", "kind": "universal", "text": "Plane hull +50", "unlock": { "stat": "cities_freed", "at": 1 }, "effects": { "hull_add": 50 } },
+	"bargain_hunter": { "name": "Bargain Hunter", "kind": "universal", "text": "Shops 10% cheaper", "unlock": { "stat": "cities_freed", "at": 2 }, "effects": { "price_mult": 0.9 } },
+	"lucky_charm": { "name": "Lucky Charm", "kind": "universal", "text": "Crate pity 2 opens sooner", "unlock": { "stat": "runs_completed", "at": 1 }, "effects": { "pity_add": -2 } },
+	"field_medic": { "name": "Field Medic", "kind": "universal", "text": "Revives 25% faster", "unlock": { "stat": "cities_freed", "at": 3 }, "effects": { "revive_mult": 0.75 } },
+	"calm_skies": { "name": "Calm Skies", "kind": "universal", "text": "Storms close cities half as often", "unlock": { "stat": "cities_freed", "at": 4 }, "effects": { "closure_mult": 0.5 } },
+	"early_bird": { "name": "Early Bird", "kind": "universal", "text": "Start the run at Doom -5%", "unlock": { "stat": "runs_completed", "at": 2 }, "effects": { "doom_start": -5 } },
+	"bounty_hunter": { "name": "Bounty Hunter", "kind": "universal", "text": "Enemies drop 15% more cash", "unlock": { "stat": "cities_freed", "at": 6 }, "effects": { "cash_mult": 1.15 } },
+	"couriers_satchel": { "name": "Courier's Satchel", "kind": "class", "class": "courier", "text": "Courier: start each run with $40", "unlock": { "stat": "cities_freed", "at": 5 }, "effects": { "start_cash": 40 } },
+	"light_packer": { "name": "Light Packer", "kind": "holographic", "text": "Carry 6 item types, but stacks are 50% stronger", "unlock": { "stat": "runs_completed", "at": 3 }, "effects": { "item_slots_add": -2, "stack_mult": 1.5 } },
+	"deep_pockets": { "name": "Deep Pockets", "kind": "universal", "text": "Start each run with $50", "unlock": { "stat": "cities_freed", "at": 9 }, "effects": { "start_cash": 50 } }
+}

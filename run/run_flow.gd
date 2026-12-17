@@ -15,6 +15,8 @@ const SeededRng := preload("res://core/rng.gd")
 const PlaneScript := preload("res://run/plane.gd")
 const EventsScript := preload("res://run/flight_events.gd")
 const StoryScript := preload("res://run/story.gd")
+const RulesScript := preload("res://run/run_rules.gd")
+const Modifiers := preload("res://run/modifiers.gd")
 const EVENTS: Array[String] = ["pirates", "fire", "turbulence", "distress"]
 
 var cfg: Dictionary = {}
@@ -27,6 +29,7 @@ var chosen: String = ""  # where the plane is flying
 var plane: Node3D
 var events: Node3D
 var story: Node  # taunts, news, awards (run/story.gd)
+var rules: RefCounted = RulesScript.new()  # stamps, orders, alliances (run/run_rules.gd)
 var _rng: SeededRng
 var save_path: String = SaveGame.RUN_PATH
 var _saved_players: Array = []  # from a resumed save, applied by join order
@@ -60,6 +63,8 @@ func setup(m: Node) -> void:
 		grades = _resume.get("grades", []).duplicate()
 		_saved_players = _resume.get("players", [])
 		plane.hull = float(_resume.get("hull", 100.0))
+	if m.multiplayer.is_server():
+		rules.reset(m.stamps)
 	if m.multiplayer.is_server() and not m.session.city_finished.is_connected(_on_city_finished):
 		m.session.city_finished.connect(_on_city_finished)
 		m.session.run_reset.connect(_on_run_reset)
@@ -82,6 +87,10 @@ func current_city() -> String:
 ## Host, once the first players exist: a resumed run opens on the globe map.
 func after_ready() -> void:
 	if _resume.is_empty():
+		plane.hull = plane.max_hull()  # a new run: stamps apply
+		_m.session.doom.add(Modifiers.get_fx("doom_start"))
+		for p: Node in _m.players.get_children():
+			p.cash += int(Modifiers.get_fx("start_cash"))
 		return
 	_m.session.doom.value = float(_resume.get("doom", 0.0))
 	_m.session.second_winds = int(_resume.get("second_winds", 2))
@@ -125,8 +134,15 @@ func _on_city_finished() -> void:
 		SaveGame.erase(save_path)
 		_m.session.set_run_complete(float(cfg.get("run_complete_seconds", 14.0)))
 		return
-	legs = Routes.legs(cfg, str(route.back()), route, plane.hull, _rng)
+	var leg_cfg: Dictionary = cfg.duplicate()
+	leg_cfg["closure_chance"] = float(cfg.get("closure_chance", 0.35)) * Modifiers.get_fx("closure_mult")
+	legs = Routes.legs(leg_cfg, str(route.back()), route, plane.hull, _rng)
 	options = Routes.open_ids(legs)
+	rules.offer_orders(_rng)
+	rules.plan_alliances(options, route, _rng)
+	for c: String in rules.alliances:
+		story.news += "\nRUMOUR: %s is talking to %s. Fly there and you fight both." % [city_info(rules.alliances[c]).get("ruler", ""), city_info(c).get("ruler", "")]
+	story.version += 1
 	votes.clear()
 	chosen = ""
 	_m.session.go_to_globe(float(cfg.get("globe_seconds", 25.0)))
@@ -139,6 +155,8 @@ func _on_city_finished() -> void:
 ## Host, every tick: repairs and the vote on the ground, events in the air.
 func host_step(delta: float, inputs: Dictionary) -> void:
 	story.host_step(delta, _m)
+	if _m.city.boss.active:
+		rules.ally_uses = _m.city.boss.lend_uses
 	match _m.session.phase:
 		"globe":
 			plane.repair_step(delta, _m.players, inputs)
@@ -155,6 +173,9 @@ func host_step(delta: float, inputs: Dictionary) -> void:
 ## Host: leave for `id`. Storms shake the plane; half the legs roll an event.
 func _take_off(id: String) -> void:
 	chosen = id
+	rules.take_order(_m.session)
+	var lend: Dictionary = _lend(str(rules.alliances.get(id, "")))
+	rules.on_take_off(id, legs, int(lend.get("uses", 0)))
 	if legs.any(func(l: Dictionary) -> bool: return not l["open"] and str(l["why"]).contains(" over ")):
 		plane.damage(float(cfg.get("plane", {}).get("storm_hull", 8.0)))
 	var ev: Dictionary = cfg.get("events", {})
@@ -218,8 +239,12 @@ func _on_run_reset() -> void:
 	options.clear()
 	votes.clear()
 	legs.clear()
-	plane.hull = 100.0
+	rules.reset(rules.stamps)
+	plane.hull = plane.max_hull()
 	story.reset()
+	_m.session.doom.add(Modifiers.get_fx("doom_start"))
+	for p: Node in _m.players.get_children():
+		p.cash += int(Modifiers.get_fx("start_cash"))
 	_rng = SeededRng.new(_m.run_seed).fork("route")
 	if _m.city.id != start_city():
 		_m.change_city(start_city())
@@ -232,11 +257,11 @@ func encode() -> Array:
 	var l: Array = []
 	for x: Dictionary in legs:
 		l.append_array([x["id"], x["open"], x["why"], x["km"]])
-	return [route, options, v, grades, l, plane.encode(), events.encode(), chosen]
+	return [route, options, v, grades, l, plane.encode(), events.encode(), chosen, rules.encode()]
 
 
 func apply_snapshot(s: Variant) -> void:
-	if not s is Array or (s as Array).size() != 8:
+	if not s is Array or (s as Array).size() != 9:
 		return
 	legs.clear()
 	for i: int in range(0, (s[4] as Array).size() - 3, 4):
@@ -244,6 +269,7 @@ func apply_snapshot(s: Variant) -> void:
 	plane.apply_snapshot(s[5])
 	events.apply_snapshot(s[6])
 	chosen = str(s[7])
+	rules.apply_snapshot(s[8])
 	route = s[0]
 	options = s[1]
 	grades = s[3]
@@ -259,3 +285,19 @@ func snapshot_for_save() -> Dictionary:
 		players.append({"level": p.level, "xp": p.xp, "cash": p.cash, "items": _m.economy.inventory(p.peer_id).to_array()})
 	return {"seed": _m.run_seed, "route": route, "grades": grades, "options": options,
 		"doom": _m.session.doom.value, "hull": plane.hull, "second_winds": _m.session.second_winds, "players": players}
+
+
+@rpc("any_peer", "call_local", "reliable")
+func request_order(order_id: String) -> void:
+	if not multiplayer.is_server() or _m.session.phase != "globe" or not rules.offers.has(order_id):
+		return
+	var peer: int = multiplayer.get_remote_sender_id()
+	rules.votes[peer if peer != 0 else 1] = order_id
+
+
+## The gimmick a ruler lends when allied (cities.json boss "lend").
+func _lend(ruler_city: String) -> Dictionary:
+	if ruler_city == "":
+		return {}
+	var bosses: Dictionary = city_info(ruler_city).get("boss", {})
+	return bosses.values()[0].get("lend", {}) if not bosses.is_empty() else {}

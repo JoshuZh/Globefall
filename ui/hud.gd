@@ -126,7 +126,9 @@ func _boss_hud(city: Node) -> void:
 	_boss_bar.max_value = city.boss.max_hp
 	_boss_bar.value = city.boss.hp
 	var hint: String = "VENTS OPEN: shoot the glowing vents on its back!" if city.boss.vents_open() else "Armoured. Dodge the red strip, then shoot the vents that open after a slam"
-	_boss_label.text = "%s\n%s" % [city.display_name().to_upper(), hint]
+	var rules: RefCounted = get_parent().run.rules
+	var ally: String = ("   + ALLY %s (%d left)" % [str(get_parent().run.city_info(rules.ally).get("ruler", "")).to_upper(), rules.ally_uses]) if rules.ally != "" else ""
+	_boss_label.text = "%s%s\n%s" % [city.display_name().to_upper(), ally, hint]
 	_boss_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if city.boss.vents_open() else Color(1, 1, 1))
 
 

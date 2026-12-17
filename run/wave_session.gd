@@ -15,6 +15,7 @@ const PHASES: Array[String] = ["intermission", "active", "victory", "run_over", 
 const Director := preload("res://run/director.gd")
 const Brain := preload("res://actors/enemy_brain.gd")
 const TeamInputs := preload("res://run/team_inputs.gd")
+const Modifiers := preload("res://run/modifiers.gd")
 
 var phase: String = "intermission"
 var wave_index: int = 0
@@ -160,6 +161,7 @@ func _start_wave() -> void:
 	var extra: Dictionary = waves.get("per_extra_player", {})
 	_queue = WavePlan.build(list[wave_index], enemy_data, players.get_child_count(),
 		float(extra.get("budget", 0.3)), _rng.fork("wave%d" % wave_index))
+	WavePlan.promote_elites(_queue, int(Modifiers.get_fx("elite_extra")))  # Martial Law
 	_spawn_t = 0.0
 	for p: Node in players.get_children():
 		if p.dead:

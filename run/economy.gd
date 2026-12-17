@@ -3,6 +3,8 @@ extends Node
 ## owns every number; clients send requests and get results back.
 ## Crates are bought only with cash earned in the run: no real money, ever.
 
+const Modifiers := preload("res://run/modifiers.gd")
+
 signal changed  # local view (cash, inventory, offers) updated
 signal crate_opened(result: Dictionary)  # for the scanner overlay (local player)
 signal notice(text: String)  # short message for the local player
@@ -51,6 +53,11 @@ func inventory(peer: int) -> RefCounted:
 	return inventories[peer]
 
 
+## Shop price after stamps and orders.
+func price_of(id: String) -> int:
+	return int(round(loot.price(id) * Modifiers.get_fx("price_mult"))) if id != "" else 0
+
+
 func near_shop(p: Node3D) -> bool:
 	return p != null and p.position.distance_to(shop_pos) <= SHOP_RANGE
 
@@ -83,7 +90,7 @@ func on_enemy_killed(type: String, _elite: String, killer: int) -> void:
 		return
 	var base: float = float(session.enemy_data.get(type, {}).get("cash", 1))
 	var mult: float = 1.0 + float(class_stats.get("cash_bonus", 0.0)) + float(p.items.get("cash_pct", 0.0))
-	p.cash += int(round(base * mult))
+	p.cash += int(round(base * mult * Modifiers.get_fx("cash_mult")))
 
 
 func on_phase(phase: String) -> void:
@@ -184,11 +191,12 @@ func request_buy(index: int) -> void:
 	if p == null or not _shop_open(p) or index < 0 or index >= st["offers"].size():
 		return
 	var id: String = st["offers"][index]
-	if id == "" or p.cash < loot.price(id):
+	var cost: int = price_of(id)
+	if id == "" or p.cash < cost:
 		return
 	if tally.is_valid():
-		tally.call(peer, "spent", loot.price(id))
-	p.cash -= loot.price(id)
+		tally.call(peer, "spent", cost)
+	p.cash -= cost
 	st["offers"][index] = ""
 	grant(peer, id)
 	_send_offers(peer)
@@ -198,7 +206,7 @@ func request_buy(index: int) -> void:
 func request_crate() -> void:
 	var peer: int = _sender()
 	var p: Node3D = players.get_node_or_null(str(peer))
-	var price: int = int(items_data.get("crate_price", 60))
+	var price: int = int(round(float(items_data.get("crate_price", 60)) * Modifiers.get_fx("price_mult")))
 	if p == null or not _shop_open(p) or p.cash < price:
 		return
 	p.cash -= price

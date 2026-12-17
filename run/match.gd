@@ -17,12 +17,14 @@ const Bot := preload("res://run/bot.gd")
 const GameData := preload("res://core/game_data.gd")
 const InputSetup := preload("res://core/input_setup.gd")
 const Toon := preload("res://core/toon.gd")
+const Modifiers := preload("res://run/modifiers.gd")
 const INPUT_TIMEOUT: float = 0.5
 const FALL_LIMIT: float = -20.0
 const SNAPSHOT_EVERY: int = 2  # physics ticks
 
 var input_override: PlayerInput = null  # tests set this instead of devices
 var bot: bool = false  # debug autopilot, see run/bot.gd
+var stamps: Array = []  # Passport Stamps the host equipped (run/run_rules.gd)
 var resume: Dictionary = {}  # a saved run to continue (core/save_game.gd), host only
 var run_seed: int = 0
 var stats: Dictionary = {}
@@ -164,7 +166,10 @@ func _step_host(delta: float) -> void:
 		if p.posing:
 			input = PlayerInput.new()
 			input.yaw = p.yaw
+		var was_sliding: bool = p.sliding
 		p.simulate(input, delta)
+		if p.sliding and not was_sliding and Modifiers.get_fx("slide_hurt") > 0.0:
+			p.hp = maxf(1.0, p.hp - Modifiers.get_fx("slide_hurt"))  # Overclock
 		Heat.step(p, city.weather(), delta)
 		if run.plane.contains(p.position) and p.position.y < run.plane.position.y - 15.0:
 			p.position = run.plane.spawn_point(p.get_index())  # fell off a wing
@@ -172,7 +177,7 @@ func _step_host(delta: float) -> void:
 		elif p.position.y < FALL_LIMIT:
 			p.position = city.player_spawn(p.get_index())
 			p.velocity = Vector3.ZERO
-		if input.fire and p.is_standing() and Heat.can_fire(p) and _pistols[id].try_fire(_time, p.fire_rate_mult()):
+		if input.fire and p.is_standing() and Heat.can_fire(p) and _pistols[id].try_fire(_time, p.fire_rate_mult() * Modifiers.get_fx("fire_rate_mult")):
 			Heat.on_shot(p, city.weather())
 			for s: Array in HostActions.fire(self, p, _pistols[id], _fx_rng):
 				_show_shot(s[0], s[1])

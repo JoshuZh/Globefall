@@ -151,6 +151,10 @@ func on_wave_start(wave: Dictionary, players: int, hp_mult: float) -> void:
 		var b: Dictionary = data.get("boss", {}).get(wave["boss"], {})
 		var hp: float = float(b.get("hp", 1000)) * hp_mult * (1.0 + float(b.get("extra_player_hp", 0.6)) * maxi(players - 1, 0))
 		boss.activate(set_scene.get_node("BossSpawn").global_position, hp)
+		var rules: RefCounted = get_parent().run.rules
+		if rules.ally != "":
+			boss.lend = get_parent().run._lend(rules.ally)  # an allied ruler lends a gimmick (M6C)
+			boss.lend_uses = rules.ally_uses
 
 
 ## Host: the wave ended with the team standing. Returns true if it was the
@@ -169,8 +173,9 @@ func on_wave_cleared(wave: Dictionary, economy: Node, player_nodes: Array) -> bo
 		grade = PhotoGrade.grade(clear_time / 60.0, session.doom.value, data.get("grades", []))
 		grade = landmarks.lower(grade, landmarks.broken_count())  # each fallen landmark costs a grade
 		session.doom.add(float(data.get("doom_on_liberation", -5.0)))
-		for p: Node in player_nodes:
-			economy.give_crate(p.peer_id)  # each ruler drops one free crate
+		for i: int in get_parent().run.rules.ruler_crates():  # 1, +1 for a beaten alliance, -1 after Evacuation
+			for p: Node in player_nodes:
+				economy.give_crate(p.peer_id)
 		allies.clear()
 		economy.new_city()
 		liberated.emit(grade)

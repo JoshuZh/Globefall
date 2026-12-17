@@ -75,3 +75,11 @@ static func _read(path: String) -> Dictionary:
 		return {}
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return parsed if parsed is Dictionary else {}
+
+
+## The Passport Stamps the player equipped (M6C), kept in the profile.
+static func save_stamps(stamps: Array, path: String = PROFILE_PATH) -> void:
+	var p: Dictionary = load_profile(path)
+	p["stamps"] = stamps
+	p["version"] = VERSION
+	_write(path, p)

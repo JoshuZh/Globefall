@@ -18,6 +18,7 @@
 				"vent_open_seconds": 5.0, "vent_mult": 3.0, "armour_mult": 0.35,
 				"rock_windup": 1.0, "rock_damage": 12, "rock_speed": 12.0, "rocks": 3, "rocks_phase2": 5, "rock_every": 7.0,
 				"crew_at": [0.66, 0.33], "crew": { "grunt": 4, "shooter": 2 },
+				"lend": { "_note": "Allied with a later ruler: an extra rock volley now and then", "kind": "rocks", "every": 14.0, "count": 2, "uses": 3 },
 				"extra_player_hp": 0.6
 			}
 		},
@@ -56,6 +57,7 @@
 				"vent_open_seconds": 4.5, "vent_mult": 3.0, "armour_mult": 0.35,
 				"rock_windup": 0.9, "rock_damage": 10, "rock_speed": 14.0, "rocks": 3, "rocks_phase2": 4, "rock_every": 6.5,
 				"crew_at": [0.75, 0.5, 0.25], "crew": { "drone": 2 }, "drones_per_split": 2,
+				"lend": { "_note": "Allied: a single drone breaks off now and then", "kind": "crew", "every": 18.0, "crew": { "drone": 1 }, "uses": 3 },
 				"extra_player_hp": 0.6
 			}
 		},
@@ -95,6 +97,7 @@
 				"rock_windup": 1.0, "rock_damage": 12, "rock_speed": 12.0, "rocks": 3, "rocks_phase2": 5, "rock_every": 8.0,
 				"crew_at": [0.5], "crew": { "brute": 1, "grunt": 2 },
 				"buy_every": 18.0, "ring_seconds": 3.0, "buy_max": 4, "buy": { "grunt": 2, "shooter": 2 },
+				"lend": { "_note": "Allied: half a squad bought now and then", "kind": "crew", "every": 24.0, "crew": { "grunt": 1, "shooter": 1 }, "uses": 3 },
 				"extra_player_hp": 0.6
 			}
 		},

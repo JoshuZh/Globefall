@@ -6,6 +6,7 @@ extends Node3D
 const Toon := preload("res://core/toon.gd")
 const RigAnim := preload("res://actors/rig_anim.gd")
 const ROO := preload("res://assets/models/kangaroo.glb")
+const Modifiers := preload("res://run/modifiers.gd")
 const KEEPER_RANGE: float = 3.5
 const SMOOTH: float = 12.0
 
@@ -60,7 +61,7 @@ func request_roo() -> void:
 	if peer == 0:
 		peer = multiplayer.get_unique_id()
 	var p: Node3D = players.get_node_or_null(str(peer))
-	var price: int = int(stats.get("price", 90))
+	var price: int = int(round(float(stats.get("price", 90)) * Modifiers.get_fx("price_mult") * Modifiers.get_fx("ally_price_mult")))
 	if p == null or not near_keeper(p) or session.phase != "intermission" or has_roo(peer):
 		return
 	if p.cash < price:
@@ -93,7 +94,7 @@ func step(delta: float) -> void:
 			roo.rotation.y = atan2(-to.x, -to.z)
 		elif target != null and r["punch_t"] <= 0.0:
 			r["punch_t"] = float(stats.get("punch_every", 0.8))
-			enemies.hit(target, float(stats.get("punch_damage", 14)), peer)
+			enemies.hit(target, float(stats.get("punch_damage", 14)) * Modifiers.get_fx("ally_damage_mult"), peer)
 		roo.position.y = absf(sin(Time.get_ticks_msec() / 160.0)) * 0.35 if to.length() > stop else 0.0
 
 

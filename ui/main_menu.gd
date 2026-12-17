@@ -66,6 +66,7 @@ func _start_match() -> void:
 	arena.name = "Match"
 	arena.set("bot", _bot)
 	arena.set("resume", _resume)
+	arena.set("stamps", SaveGame.load_profile().get("stamps", []))
 	_resume = {}
 	add_child(arena)
 	_menu.hide()
@@ -114,8 +115,39 @@ func _build_menu() -> void:
 	join.pressed.connect(_on_join)
 	_menu.add_child(join)
 	_menu.add_child(_pixel_picker())
+	_menu.add_child(_stamp_picker())
 	_status = Label.new()
 	_menu.add_child(_status)
+
+
+## Passport Stamps (M6C): unlocked ones can be ticked, up to 5.
+func _stamp_picker() -> Control:
+	var box := VBoxContainer.new()
+	var title := Label.new()
+	title.text = "Passport Stamps (up to 5)"
+	box.add_child(title)
+	var rules: RefCounted = preload("res://run/run_rules.gd").new()
+	var profile: Dictionary = SaveGame.load_profile()
+	var open: Array = rules.unlocked(profile)
+	var on: Array = (profile.get("stamps", []) as Array).duplicate()
+	for id: String in rules._stamps:
+		if not rules._stamps[id] is Dictionary:
+			continue
+		var s: Dictionary = rules._stamps[id]
+		var c := CheckBox.new()
+		var u: Dictionary = s.get("unlock", {})
+		c.text = "%s: %s" % [s["name"], s["text"]] if open.has(id) else "(locked: %s %d) %s" % [str(u.get("stat", "")).replace("_", " "), int(u.get("at", 0)), s["name"]]
+		c.disabled = not open.has(id)
+		c.button_pressed = on.has(id) and open.has(id)
+		c.toggled.connect(func(pressed: bool) -> void:
+			if pressed and not on.has(id) and on.size() < 5:
+				on.append(id)
+			elif not pressed:
+				on.erase(id)
+			c.set_pressed_no_signal(on.has(id))
+			SaveGame.save_stamps(on))
+		box.add_child(c)
+	return box
 
 
 func _pixel_picker() -> Control:

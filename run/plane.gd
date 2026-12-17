@@ -7,6 +7,7 @@ extends Node3D
 
 const GameData := preload("res://core/game_data.gd")
 const MapBuilder := preload("res://run/map_builder.gd")
+const Modifiers := preload("res://run/modifiers.gd")
 const REACH: float = 2.6
 
 var layout: Dictionary = {}
@@ -43,6 +44,10 @@ func build() -> void:
 		add_child(label)
 
 
+func max_hull() -> float:
+	return 100.0 + Modifiers.get_fx("hull_add")
+
+
 func spot(name: String) -> Vector3:
 	var a: Array = layout.get("spots", {}).get(name, [0, 0, 0])
 	return to_global(Vector3(a[0], a[1], a[2]))
@@ -77,9 +82,9 @@ func repair_step(delta: float, players: Node3D, inputs: Dictionary) -> void:
 	var rate: float = float(rules.get("repair_per_second", 12.0))
 	for p: Node3D in players.get_children():
 		var input: PlayerInput = inputs.get(p.peer_id)
-		if input == null or not input.interact or hull >= 100.0:
+		if input == null or not input.interact or hull >= max_hull():
 			continue
-		var pts: float = minf(rate * delta, 100.0 - hull)
+		var pts: float = minf(rate * delta, max_hull() - hull)
 		if p.global_position.distance_to(spot("repair_cash")) <= REACH:
 			if p.cash <= 0:
 				continue

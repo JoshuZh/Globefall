@@ -59,6 +59,8 @@ static func input(m: Node, time: float) -> PlayerInput:
 	_finish_boss(m)
 	if m.session.phase == "globe" and m.session.timer < 17.0 and not m.run.votes.has(m.multiplayer.get_unique_id()) and not m.run.options.is_empty() and fmod(time, 1.0) < 0.05:
 		m.run.request_vote.rpc_id(1, m.run.options[m.multiplayer.get_unique_id() % m.run.options.size()])
+		if not m.run.rules.offers.is_empty():
+			m.run.request_order.rpc_id(1, m.run.rules.offers[m.multiplayer.get_unique_id() % m.run.rules.offers.size()])
 	if m.session.phase == "intermission":
 		_shop(m, me, input, time)
 	m.camera.yaw = input.yaw

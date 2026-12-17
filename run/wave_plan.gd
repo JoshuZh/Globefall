@@ -42,3 +42,13 @@ static func build(wave: Dictionary, enemies: Dictionary, players: int, extra_bud
 
 static func enemy_hp(base_hp: float, players: int, extra_hp: float, doom_mult: float, elite_mult: float) -> float:
 	return base_hp * (1.0 + extra_hp * maxi(players - 1, 0)) * doom_mult * elite_mult
+
+
+## Turns the first `n` plain enemies of a wave into armoured elites (M6C).
+static func promote_elites(queue: Array, n: int, modifier: String = "armoured") -> void:
+	for k: Dictionary in queue:
+		if n <= 0:
+			return
+		if k.get("elite", "") == "":
+			k["elite"] = modifier
+			n -= 1

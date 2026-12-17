@@ -123,6 +123,7 @@ func test_liberation_then_photocard_then_globe() -> void:
 		check(await s._wait(func() -> bool: return client.session.phase == "globe" and client.run.options.size() == 2), "client never saw the globe map")
 		check(not card.visible and not cp.posing, "photocard still up on the globe")
 		check(FileAccess.file_exists("user://test_run.json"), "run not saved on the globe")
+		host.run.rules.offers.clear()  # no Emergency Order this time (Evacuation would change Doom)
 		client.run.request_vote.rpc_id(1, "washington")
 		check(await s._wait(func() -> bool: return host.run.votes.size() == 1), "client vote not counted")
 		host.run.request_vote("washington")
