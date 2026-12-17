@@ -32,6 +32,8 @@ func _draw() -> void:
 		return
 	var cam: Camera3D = m.camera
 	var size: Vector2 = get_viewport_rect().size
+	if size.x < EDGE * 3.0 or size.y < EDGE * 3.0:
+		return
 	var centre: Vector2 = size * 0.5
 	var font: Font = ThemeDB.fallback_font
 	var pulse: float = 0.75 + 0.25 * sin(_t * 6.0)
