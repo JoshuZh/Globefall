@@ -22,6 +22,9 @@ func _ready() -> void:
 	_crosshair = preload("res://ui/crosshair.gd").new()
 	_crosshair.name = "Crosshair"
 	add_child(_crosshair)
+	var markers: Control = preload("res://ui/enemy_markers.gd").new()
+	markers.name = "EnemyMarkers"
+	add_child(markers)
 	_wave = _label("", 22, Control.PRESET_TOP_WIDE)
 	_wave.offset_top = 10
 	_banner = _label("", 28, Control.PRESET_HCENTER_WIDE)
