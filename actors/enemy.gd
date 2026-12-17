@@ -85,6 +85,8 @@ func setup(p_type: String, p_stats: Dictionary) -> void:
 	_mark = Label3D.new()
 	_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_mark.font_size = 64
+	_mark.pixel_size = 0.014
+	_mark.no_depth_test = true
 	_mark.outline_size = 12
 	_mark.modulate = Color(1.0, 0.85, 0.2)
 	_mark.position.y = {"brute": 3.3, "shooter": 2.9}.get(type, 2.6)

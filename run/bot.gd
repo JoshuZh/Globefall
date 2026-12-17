@@ -1,6 +1,7 @@
 extends RefCounted
-## Debug autopilot (--bot): circles, shoots the nearest enemy, revives
-## teammates, and prints SYNC lines so two windows can be compared.
+## Debug autopilot (--bot): paths across the map to the nearest enemy or the
+## boss, shoots when it has a clear line, slides now and then, revives
+## teammates, shops, and prints SYNC lines so two windows can be compared.
 
 const Aim := preload("res://combat/aim.gd")
 
@@ -8,68 +9,97 @@ const Aim := preload("res://combat/aim.gd")
 static func input(m: Node, time: float) -> PlayerInput:
 	var input := PlayerInput.new()
 	var me: Node3D = m.players.get_node_or_null(str(m.multiplayer.get_unique_id()))
-	input.move = Vector2(sin(time * 1.3), cos(time * 0.9)) * 0.8
 	input.interact = true
-	if me != null:
-		var target: Node3D = _nearest(me, m.enemies.live_enemies())
-		var boss: Node3D = m.city.boss
-		if boss.active and (target == null or boss.vents_open()):
-			target = boss.get_node("Vent%d" % (m.multiplayer.get_unique_id() % 2)) if boss.vents_open() else boss
-		for p: Node3D in m.players.get_children():
-			if p != me and p.downed and p.position.distance_to(me.position) < 12.0:
-				input.move = Vector2(0, 1)  # walk to the downed teammate
-				target = p
-		if target != null:
-			input.yaw = Aim.yaw_to(me.global_position, target.global_position)
-			input.fire = target.get("peer_id") == null and (me.heat < 85.0 or fmod(time, 1.0) < 0.3)  # ease off before the gun jams
-			if target is StaticBody3D or target == boss:
-				var aim: Vector3 = target.global_position + (Vector3(0, 0, 0) if target is StaticBody3D else Vector3(0, 1.5, 0))
-				input.yaw = Aim.yaw_to(me.global_position, aim)
-				var flat: float = Vector2(aim.x - me.global_position.x, aim.z - me.global_position.z).length()
-				m.camera.pitch = clampf(atan2(aim.y - me.global_position.y - 1.9, flat), -1.0, 1.0)
-	if me != null and Vector2(me.position.x, me.position.z).length() > 9.0 and input.move != Vector2(0, 1):
-		# Drift back towards the middle so the fight stays in view.
-		var local: Vector3 = Basis(Vector3.UP, -input.yaw) * (-me.position * Vector3(1, 0, 1)).normalized()
-		input.move = Vector2(local.x, -local.z)
-	if me != null and m.city.boss.active and m.city.boss.vents_open():
-		# Run round to the back where the vents are.
-		var b: Node3D = m.city.boss
-		var behind: Vector3 = b.global_position + Basis(Vector3.UP, b.yaw) * Vector3(0, 0, 7.0) - me.global_position
-		behind.y = 0.0
-		if behind.length() > 1.5:
-			var local: Vector3 = Basis(Vector3.UP, -input.yaw) * behind.normalized()
-			input.move = Vector2(local.x, -local.z)
-	if not m.city.boss.active:
-		m.set_meta("boss_t", 0.0)
-	if m.multiplayer.is_server() and m.city.boss.active:
-		# The bots cannot beat the boss alone: after 75 s the host finishes it
-		# (F9) so a recorded run still reaches liberation and the photocard.
-		m.set_meta("boss_t", float(m.get_meta("boss_t", 0.0)) + 1.0 / Engine.physics_ticks_per_second)
-		if m.get_meta("boss_t") > 75.0:
-			print("BOT: F9 finishes the boss at %d HP" % int(m.city.boss.hp))
-			preload("res://run/host_actions.gd").debug_clear(m)
-	if me != null and m.session.phase == "intermission":
+	if me == null:
+		return input
+	var boss: Node3D = m.city.boss
+	var target: Node3D = _nearest(me, m.enemies.live_enemies())
+	var goal: Vector3 = me.global_position
+	var stand_off: float = 11.0
+	if boss.active and (target == null or boss.vents_open() or me.global_position.distance_to(boss.global_position) < 25.0):
+		target = boss.get_node("Vent%d" % (m.multiplayer.get_unique_id() % 2)) if boss.vents_open() else boss
+		# Vents open: run round to the back. Otherwise keep out of the slam strip.
+		goal = boss.global_position + Basis(Vector3.UP, boss.yaw) * (Vector3(0, 0, 8.0) if boss.vents_open() else Vector3(9.0 * (1 if me.peer_id % 2 == 0 else -1), 0, -2.0))
+		stand_off = 1.0
+	elif target != null:
+		goal = target.global_position
+	for p: Node3D in m.players.get_children():
+		if p != me and p.downed:
+			goal = p.global_position  # go and revive
+			stand_off = 0.8
+			target = null
+	if m.session.phase == "intermission":
+		target = null
+	var space: PhysicsDirectSpaceState3D = m.get_world_3d().direct_space_state
+	var aim: Vector3 = Vector3.ZERO
+	var can_see: bool = false
+	if target != null:
+		aim = target.global_position + (Vector3.ZERO if target is StaticBody3D else Vector3(0, 1.2 if target != boss else 1.5, 0))
+		can_see = me.global_position.distance_to(aim) < 32.0 and space.intersect_ray(PhysicsRayQueryParameters3D.create(me.global_position + Vector3(0, 1.6, 0), aim, 1)).is_empty()
+	var dir: Vector3 = _travel(m, me, goal) if me.global_position.distance_to(goal) > stand_off and not (can_see and target != boss and me.global_position.distance_to(goal) < 12.0) else Vector3.ZERO
+	if can_see:
+		input.yaw = Aim.yaw_to(me.global_position, aim)
+		var flat: float = Vector2(aim.x - me.global_position.x, aim.z - me.global_position.z).length()
+		m.camera.pitch = clampf(atan2(aim.y - me.global_position.y - 1.9, flat), -1.0, 1.0)
+		input.fire = me.heat < 85.0 or fmod(time, 1.0) < 0.3  # ease off before the gun jams
+	elif dir != Vector3.ZERO:
+		input.yaw = atan2(-dir.x, -dir.z)
+		m.camera.pitch = -0.05
+	var local: Vector3 = Basis(Vector3.UP, -input.yaw) * dir
+	input.move = Vector2(local.x, -local.z)
+	input.sprint = dir != Vector3.ZERO and not can_see
+	input.crouch = input.sprint and fmod(time + me.peer_id % 7, 6.0) < 0.5  # a slide now and then
+	_finish_boss(m)
+	if m.session.phase == "intermission":
 		_shop(m, me, input, time)
 	m.camera.yaw = input.yaw
-	if m.city.boss.active:
-		input.pitch = m.camera.pitch
-	else:
-		input.pitch = -0.05
-		m.camera.pitch = input.pitch
+	input.pitch = m.camera.pitch
 	return input
+
+
+## Flat direction along the navigation mesh (re-pathed twice a second).
+static func _travel(m: Node, me: Node3D, goal: Vector3) -> Vector3:
+	var nav: RID = m.get_world_3d().navigation_map
+	var path: PackedVector3Array = m.get_meta("bot_path", PackedVector3Array())
+	if float(m.get_meta("bot_repath", 0.0)) <= Time.get_ticks_msec() / 1000.0 or (path.size() > 0 and path[path.size() - 1].distance_to(goal) > 2.0):
+		m.set_meta("bot_repath", Time.get_ticks_msec() / 1000.0 + 0.5)
+		path = NavigationServer3D.map_get_path(nav, me.global_position, goal, true) if NavigationServer3D.map_get_iteration_id(nav) > 0 else PackedVector3Array([goal])
+		m.set_meta("bot_path", path)
+	for c: Vector3 in path:
+		var to := Vector3(c.x - me.global_position.x, 0, c.z - me.global_position.z)
+		if to.length() > 0.8:
+			return to.normalized()
+	var last := Vector3(goal.x - me.global_position.x, 0, goal.z - me.global_position.z)
+	return last.normalized() if last.length() > 0.5 else Vector3.ZERO
+
+
+## The bots cannot always beat the boss: after 120 s the host finishes it
+## (F9) so a recorded run still reaches liberation and the photocard.
+static func _finish_boss(m: Node) -> void:
+	if not m.city.boss.active:
+		m.set_meta("boss_t", 0.0)
+		return
+	if not m.multiplayer.is_server():
+		return
+	m.set_meta("boss_t", float(m.get_meta("boss_t", 0.0)) + 1.0 / Engine.physics_ticks_per_second)
+	if m.get_meta("boss_t") > 120.0:
+		print("BOT: F9 finishes the boss at %d HP" % int(m.city.boss.hp))
+		preload("res://run/host_actions.gd").debug_clear(m)
 
 
 ## Between waves: walk to the Quartermaster, buy what we can afford, ready up.
 static func _shop(m: Node, me: Node3D, input: PlayerInput, time: float) -> void:
 	var roo_price: int = int(m.city.allies.stats.get("price", 90))
 	var want_roo: bool = not m.city.allies.has_roo(me.peer_id) and me.cash >= roo_price
-	var to: Vector3 = (m.city.allies.keeper_pos if want_roo else m.economy.shop_pos) - me.position
-	to.y = 0.0
+	var spot: Vector3 = m.city.allies.keeper_pos if want_roo else m.economy.shop_pos
 	input.fire = false
 	input.interact = false
-	if to.length() > 2.0:
-		input.yaw = atan2(-to.x, -to.z)
+	if Vector2(spot.x - me.position.x, spot.z - me.position.z).length() > 2.0:
+		var dir: Vector3 = _travel(m, me, spot)
+		input.yaw = atan2(-dir.x, -dir.z) if dir != Vector3.ZERO else input.yaw
 		input.move = Vector2(0, 1)
+		input.sprint = true
+		input.crouch = false
 		return
 	input.move = Vector2.ZERO
 	if want_roo:
@@ -96,6 +126,10 @@ static func log_sync(m: Node, time: float) -> void:
 	var s: Node = m.session
 	if m.city.boss.active:
 		parts.append("boss=%d" % int(m.city.boss.hp))
+	var ai: Array = [0, 0, 0]
+	for e: Node in m.enemies.live_enemies():
+		ai[0 if e.state >= 3 and e.state != 5 and e.state != 6 else (1 if e.state == 5 or e.state == 6 else 2)] += 1
+	parts.append("ai=calm%d/alert%d/fight%d fps%d" % [ai[0], ai[1], ai[2], Engine.get_frames_per_second()])
 	print("SYNC t=%.0f %s %s w%d left=%d doom=%.1f winds=%d enemies=%d %s" % [time, "host" if m.multiplayer.is_server() else "client",
 		s.phase, s.wave_index + 1, s.enemies_left, s.doom.value, s.second_winds, m.enemies.live_count(), " ".join(parts)])
 
