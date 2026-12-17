@@ -6,6 +6,7 @@
 	"shooter": {
 		"model": "shooter", "hp": 30, "speed": 3.6, "damage": 8, "xp": 8, "cost": 2, "cash": 5,
 		"attack": "ranged", "range": 13.0, "min_range": 8.0, "windup": 0.9, "recover": 1.6,
+		"cover": true,
 		"projectile_speed": 14.0, "radius": 0.4
 	},
 	"brute": {
@@ -18,10 +19,11 @@
 		"attack": "melee", "range": 1.8, "reach": 2.2, "windup": 0.45, "recover": 0.8, "radius": 0.45
 	},
 	"awareness": {
-		"_note": "M5A: enemies patrol until they see (sight m, cone_deg either side of facing) or hear (hear m, gunshots within noise_radius) a player. Crouching cuts sight to crouch_sight and makes you silent. They give up after lose_after s unseen, or past leash m from home. hunt_after: unaware groups come looking after this many s.",
+		"_note": "M5A: enemies patrol until they see (sight m, cone_deg either side of facing) or hear (hear m, gunshots within noise_radius) a player. Crouching cuts sight to crouch_sight and makes you silent. They give up after lose_after s unseen, or past leash m from home. hunt_after: unaware groups come looking after this many s. Enemies with \"cover\" (shooters) duck behind something out of your sight for cover_seconds when hit, then peek out where they last saw you.",
 		"sight": 30.0, "hear": 8.0, "cone_deg": 70.0, "crouch_sight": 0.6, "alert_time": 0.6,
 		"lose_after": 8.0, "leash": 70.0, "patrol_radius": 12.0, "patrol_speed": 0.45,
-		"shout_radius": 15.0, "noise_radius": 25.0, "hunt_after": 45.0
+		"shout_radius": 15.0, "noise_radius": 25.0, "hunt_after": 45.0,
+		"cover_seconds": 3.0, "cover_radius": 7.0
 	},
 	"elite_modifiers": {
 		"armoured": { "hp_mult": 1.6, "xp_mult": 2.0, "scale": 1.2 }

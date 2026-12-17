@@ -235,7 +235,7 @@ func _process(delta: float) -> void:
 	anim.set("pitch", pitch)
 	_model.get_node("Anim").set("action", 0.6 + 0.4 * sin(Time.get_ticks_msec() / 150.0) if posing else 0.0)
 	_model.rotation.x = -1.35 if downed else 0.0
-	_model.position.y = 0.35 if downed else 0.0
+	_model.position.y = 0.35 if downed else (-0.5 if riding else 0.0)  # seated: legs go below the seat
 	var text: String = _tag.get_meta("name")
 	if downed:
 		text += "\nDOWNED" if revive <= 0.0 else "\nREVIVING %d%%" % int(revive / 4.0 * 100.0)

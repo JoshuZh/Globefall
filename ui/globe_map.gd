@@ -27,7 +27,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title = Label.new()
 	_title.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_title.offset_top = 24
+	_title.offset_top = 50  # under the HUD top bar
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 26)
 	_title.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -41,10 +41,12 @@ func _ready() -> void:
 	_cards.add_theme_constant_override("separation", 12)
 	add_child(_cards)
 	_orders = Label.new()
-	_orders.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_orders.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)  # left: the cards take the right
 	_orders.offset_left = 30
-	_orders.offset_top = -230
-	_orders.offset_right = 700
+	_orders.offset_right = 560
+	_orders.offset_top = -120
+	_orders.offset_bottom = 120
+	_orders.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_orders.add_theme_font_size_override("font_size", 17)
 	_orders.add_theme_color_override("font_outline_color", Color.BLACK)
 	_orders.add_theme_constant_override("outline_size", 6)

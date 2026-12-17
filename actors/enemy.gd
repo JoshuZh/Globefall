@@ -52,6 +52,8 @@ var path_i: int = 0
 var path_goal: Vector3 = Vector3.INF
 var repath_t: float = 0.0
 var rng := RandomNumberGenerator.new()
+var cover_t: float = 0.0  # shooters: seconds left hiding (actors/enemy_brain.gd)
+var cover_at: Vector3 = Vector3.INF
 var _mark: Label3D
 
 
@@ -139,6 +141,9 @@ func deactivate() -> void:
 func take_damage(amount: float) -> bool:
 	hp -= amount
 	_flash = 0.12
+	if stats.get("cover", false) and cover_t <= 0.0 and target != null and hp > 0.0:
+		cover_t = float(Brain.cfg["cover_seconds"])
+		cover_at = Vector3.INF
 	return hp <= 0.0
 
 
@@ -188,7 +193,7 @@ func step(delta: float, others: Array, ctx: Dictionary = {}) -> bool:
 				_set_state(State.CHASE)
 		State.CHASE, State.SEARCH:
 			move = Brain.hunt(self, delta, seen, standing, nav)
-			if state == State.CHASE and target != null and lost_t < 0.3 and state_t > 0.2 and _in_attack_range():
+			if state == State.CHASE and target != null and lost_t < 0.3 and state_t > 0.2 and cover_t <= 0.0 and _in_attack_range():
 				aim_point = target.global_position + Vector3(0, 1.0, 0)
 				yaw = _yaw_to(aim_point)
 				_set_state(State.WINDUP)

@@ -12,7 +12,7 @@
 - Plane upgrades bought with leftover cash.
 - Regional radio stations in vehicles.
 
-- Shooters looking for cover (M5A asked for it; they only hold range for now).
+- (built) Shooters looking for cover.
 - Tokyo and Washington animal keepers / hired allies (Sydney's boxing roo only so far).
 - Black-market blimp and stowaway flight events (6A built pirates, fire, turbulence, distress).
 - Conscription order could also draft civilians as fighters.

@@ -79,3 +79,28 @@ func test_driver_and_passenger_stay_in_sync() -> void:
 		v.host_seats(host.players, host._inputs)
 		check(not b.riding and v.seats[0] == 0, "E again gets out")
 	await _finish()
+
+
+## The two cab seats keep their riders inside the cab (no head through the roof).
+func test_cab_riders_stay_inside() -> void:
+	_s = SyncTest.new()
+	_s.tree = tree
+	var s: RefCounted = _s
+	if await s._setup():
+		var host: Node = s._host_match()
+		host.session._set_phase("intermission", 9999.0)
+		var v: CharacterBody3D = host.city.vehicle
+		var a: Node3D = s._player(host, 1)
+		a.global_position = v.global_position + Vector3(2.5, 0.3, 0)
+		_press(s, host, 1, false)
+		v.host_seats(host.players, host._inputs)
+		_press(s, host, 1, true)
+		v.host_seats(host.players, host._inputs)
+		await s._frames(40)
+		var top: float = -INF
+		for mi: Node in a._model.find_children("*", "MeshInstance3D", true, false):
+			var box: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+			top = maxf(top, box.end.y)
+		var roof: float = v.global_position.y + 1.95
+		check(top < roof + 0.1, "rider's head %.2f should stay under the cab roof %.2f" % [top, roof])
+	await _finish()

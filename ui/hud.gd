@@ -15,6 +15,7 @@ var _toast_t: float = 0.0
 var _boss_label: Label
 var _boss_bar: ProgressBar
 var _taunt: Label  # ruler taunt subtitle (M6B)
+var _news: Label  # plane news ticker, one line at a time (M6B layout fix)
 
 
 func _ready() -> void:
@@ -44,6 +45,10 @@ func _ready() -> void:
 	_taunt.offset_top = -150
 	_taunt.offset_bottom = -110
 	_taunt.add_theme_color_override("font_color", Color(1.0, 0.82, 0.55))
+	_news = _label("", 18, Control.PRESET_BOTTOM_WIDE)
+	_news.offset_top = -190
+	_news.offset_bottom = -160
+	_news.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
 	_boss_label = _label("", 18, Control.PRESET_TOP_WIDE)
 	_boss_label.offset_top = 70
 	_boss_bar = ProgressBar.new()
@@ -102,14 +107,17 @@ func _process(delta: float) -> void:
 	var me: Node = players.get_node_or_null(str(mp.get_unique_id()))
 	var me_text: String = "-"
 	if me != null:
-		me_text = "HP %d / %d   Level %d   XP %d / %d   Cash $%d%s" % [ceili(me.hp), int(me.max_hp), me.level, int(me.xp), int(me.xp_next), me.cash, ("   OUTRAGE -15% damage" if me.outrage > 0.0 else "") + ("   GUN JAMMED (heatwave)" if me.jam > 0.0 else ("   Heat %d%%" % int(me.heat) if me.heat > 1.0 else ""))]
+		me_text = "HP %d / %d   Level %d   XP %d / %d   Cash $%d%s" % [ceili(minf(me.hp, me.max_hp)), ceili(me.max_hp), me.level, int(me.xp), int(me.xp_next), me.cash, ("   OUTRAGE -15% damage" if me.outrage > 0.0 else "") + ("   GUN JAMMED (heatwave)" if me.jam > 0.0 else ("   Heat %d%%" % int(me.heat) if me.heat > 1.0 else ""))]
 	_info.text = "%s  |  players %d  |  %s\n%s\nWASD move  Mouse aim  LMB fire  Space jump  Shift sprint  C crouch (sprint+C slide)  E revive (hold) / shop  Q item  G ready\nF3 pixels  F4/F5 pixel size  Esc free mouse%s" % [
 		"HOST" if mp.is_server() else "CLIENT", players.get_child_count(), me_text, _status_line(me, s),
 		"  F8 +Doom  F9 clear wave (host, debug)" if mp.is_server() and OS.is_debug_build() else ""]
-	_wave.text = "%s  |  %s of %d   |   Enemies left %d   |   Second Winds %d%s" % [m.city.data.get("name", ""), s.wave_name(), s.wave_count(), s.enemies_left, s.second_winds, _civilian_text(m.city)]
+	var on_plane: bool = s.phase in ["globe", "flight"]
+	_wave.text = ("ON THE PLANE   |   Hull %d%%   |   City %d of %d next" % [int(m.run.plane.hull), m.run.route.size() + 1, int(m.run.cfg.get("cities_per_run", 3))]) if on_plane else "%s  |  %s of %d   |   Enemies left %d   |   Second Winds %d%s" % [m.city.data.get("name", ""), s.wave_name(), s.wave_count(), s.enemies_left, s.second_winds, _civilian_text(m.city)]
 	_taunt.text = m.run.story.taunt
+	var news: PackedStringArray = m.run.story.news.split("\n", false)
+	_news.text = ("NEWS  " + news[int(Time.get_ticks_msec() / 5000) % news.size()]) if on_plane and not news.is_empty() else ""
 	_banner.text = _banner_text(s)
-	_banner.visible = not get_node("Shop").visible
+	_banner.visible = not get_node("Shop").visible and not get_node("Globe")._full
 	var stage: int = s.doom.stage_index()
 	_doom_label.text = "DOOM %d%%  %s" % [int(s.doom.value), s.doom.stage_name().to_upper()]
 	_doom_label.add_theme_color_override("font_color", STAGE_COLORS[stage % STAGE_COLORS.size()])
@@ -170,7 +178,7 @@ func _banner_text(s: Node) -> String:
 		"active":
 			return get_parent().city.field_weather.status()
 		"globe":
-			return "ON THE PLANE   Hull %d%%   Vote at the map table (keys 1-3). Hold E at the back to repair\n%s" % [int(get_parent().run.plane.hull), get_parent().run.story.news]
+			return "Vote at the map table (keys 1-3). Hold E at the back to repair"
 		"flight":
 			var r: Node = get_parent().run
 			var ev: String = r.events.status(get_parent().players.get_child_count())

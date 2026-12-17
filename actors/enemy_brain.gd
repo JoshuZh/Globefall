@@ -17,7 +17,7 @@ static var cfg: Dictionary = {
 	"sight": 30.0, "hear": 8.0, "cone_deg": 70.0, "crouch_sight": 0.6, "alert_time": 0.6,
 	"lose_after": 8.0, "leash": 70.0, "patrol_radius": 12.0, "patrol_speed": 0.45,
 	"idle_min": 1.5, "idle_max": 4.0, "look_every": 0.25, "repath_every": 0.5, "shout_radius": 15.0,
-	"noise_radius": 25.0, "hunt_after": 45.0,
+	"noise_radius": 25.0, "hunt_after": 45.0, "cover_seconds": 3.0, "cover_radius": 7.0,
 }
 
 
@@ -105,6 +105,8 @@ static func hunt(e: Node3D, delta: float, seen: Node3D, standing: Array, nav: RI
 			e._set_state(CHASE)
 	else:
 		e.lost_t += delta
+	if e.cover_t > 0.0 and e.target != null:
+		return take_cover(e, delta, nav)
 	if not e.hunting_civilian and should_give_up(e):
 		e.target = null
 		e.patrol_to = e.home
@@ -121,6 +123,51 @@ static func hunt(e: Node3D, delta: float, seen: Node3D, standing: Array, nav: RI
 	if e.lost_t < 0.3 and e._flat_distance(e.target.global_position) < 10.0 and absf(e.target.global_position.y - e.global_position.y) < 1.5:
 		return e._chase_move()
 	return travel(e, e.target.global_position, nav, delta)
+
+
+## Shooters (M5A): when hit, go to the nearest spot within cover_radius the
+## target cannot see, wait out cover_seconds, then hunt (peek) again.
+static func take_cover(e: Node3D, delta: float, nav: RID) -> Vector3:
+	if e.cover_at == Vector3.INF:
+		e.cover_at = find_cover(e, e.target.global_position, nav, e.get_world_3d().direct_space_state)
+		if e.cover_at == Vector3.INF:
+			e.cover_t = 0.0  # nowhere to hide: keep fighting
+			return e._chase_move()
+	e.cover_t -= delta
+	if e.cover_t <= 0.0:
+		e.cover_at = Vector3.INF
+	if e._flat_distance(e.cover_at) < 1.0:
+		e.yaw = e._yaw_to(e.target.global_position)
+		return Vector3.ZERO
+	return travel(e, e.cover_at, nav, delta)
+
+
+## Hidden from the threat here and half a metre to either side.
+static func _hidden(space: PhysicsDirectSpaceState3D, p: Vector3, threat: Vector3) -> bool:
+	var side: Vector3 = (threat - p).cross(Vector3.UP).normalized() * 0.6
+	for o: Vector3 in [Vector3.ZERO, side, -side]:
+		if line_of_sight(space, p + o + Vector3(0, 1.2, 0), threat + Vector3(0, 1.5, 0)):
+			return false
+	return true
+
+
+static func find_cover(e: Node3D, threat: Vector3, nav: RID, space: PhysicsDirectSpaceState3D) -> Vector3:
+	var best: Vector3 = Vector3.INF
+	var r_max: float = float(cfg["cover_radius"])
+	for ring: int in 3:
+		for i: int in 12:
+			var dir := Vector3(cos(i * TAU / 12.0), 0, sin(i * TAU / 12.0))
+			var p: Vector3 = NavigationServer3D.map_get_closest_point(nav, e.global_position + dir * r_max * (ring + 1) / 3.0)
+			var inside := PhysicsPointQueryParameters3D.new()
+			inside.position = p + Vector3(0, 1.0, 0)
+			inside.collision_mask = WORLD_MASK
+			if not space.intersect_point(inside, 1).is_empty():
+				continue  # inside a wall: the navmesh does not know about every prop
+			if absf(p.y - e.global_position.y) > 1.5 or not _hidden(space, p, threat):
+				continue
+			if best == Vector3.INF or e.global_position.distance_to(p) < e.global_position.distance_to(best):
+				best = p
+	return best
 
 
 static func nearest(e: Node3D, list: Array) -> Node3D:

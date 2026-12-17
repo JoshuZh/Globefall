@@ -191,3 +191,27 @@ func test_boss_stays_in_its_area() -> void:
 		check(boss.get_node("CamBlock").collision_layer == 8, "camera blocker off while the boss is out")
 		boss.deactivate()
 	await _finish()
+
+
+func test_shooter_takes_cover_when_hit() -> void:
+	var s: RefCounted = _env()
+	if await s._setup():
+		var host: Node = await _quiet_host()
+		var me: Node3D = s._player(host, 1)
+		me.position = Vector3(-20, 0.1, -20)  # the shooter is just past the corner of The Rocks
+		await s._frames(3)
+		var e: Node = host.enemies.spawn("shooter", "", Vector3(-29, 0.1, 19), 9999.0)
+		e.yaw = 0.0
+		e.target = me
+		e._set_state(e.State.CHASE)
+		var space: PhysicsDirectSpaceState3D = host.get_world_3d().direct_space_state
+		host.enemies.hit(e, 5.0, 1)
+		check(e.cover_t > 0.0, "a hit shooter did not want cover")
+		check(await s._wait(func() -> bool: return e.cover_at != Vector3.INF and e._flat_distance(e.cover_at) < 1.2, 60 * 4), "never reached cover (at %s)" % str(e.cover_at))
+		check(not Brain.line_of_sight(space, e.global_position + Vector3(0, 1.2, 0), me.global_position + Vector3(0, 1.5, 0)), "the player can still see it in cover")
+		check(await s._wait(func() -> bool: return e.cover_t <= 0.0, 60 * 4), "stayed in cover forever")
+		var g: Node = host.enemies.spawn("grunt", "", Vector3(-25, 0.1, 22), 9999.0)
+		g.target = me
+		host.enemies.hit(g, 5.0, 1)
+		check(g.cover_t <= 0.0, "grunts do not take cover")
+	await _finish()
