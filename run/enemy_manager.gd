@@ -2,7 +2,7 @@ extends Node3D
 ## Owns every enemy: pooling (max 60 live), host AI ticks, attack results,
 ## and syncing to clients as a compact float array.
 
-signal enemy_killed(type: String, elite: String)
+signal enemy_killed(type: String, elite: String, killer: int)
 
 const EnemyScript := preload("res://actors/enemy.gd")
 const TYPES: Array[String] = ["brute", "grunt", "shooter"]  # index = wire id
@@ -54,18 +54,23 @@ func clear() -> void:
 ## Host: AI for every live enemy against the players still standing.
 func step(delta: float, standing: Array) -> void:
 	var others: Array = _live.values()
+	var hunted: Array = standing.filter(func(p: Node) -> bool: return p.has_aggro())
 	for e: Node in others:
-		e.target = _nearest(e, standing)
+		if e.burn_t > 0.0:
+			e.burn_t -= delta
+			if hit(e, e.burn_dps * delta, e.burn_owner):
+				continue
+		e.target = _nearest(e, hunted if not hunted.is_empty() else standing)
 		if e.step(delta, others):
 			_resolve(e, standing)
 
 
 ## Host: a player shot hit `e`. Returns true if it died.
-func hit(e: Node, amount: float) -> bool:
+func hit(e: Node, amount: float, killer: int = 0) -> bool:
 	if not _live.has(e.id):
 		return false
 	if e.take_damage(amount):
-		enemy_killed.emit(e.type, e.elite)
+		enemy_killed.emit(e.type, e.elite, killer)
 		_release(e.id)
 		return true
 	return false

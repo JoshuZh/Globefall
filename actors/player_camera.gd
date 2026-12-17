@@ -11,6 +11,7 @@ var yaw: float = 0.0
 var pitch: float = -0.1
 var local_id: int = 1
 var players: Node3D = null
+var ui_open: bool = false  # a menu (shop) owns the mouse
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -18,7 +19,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var motion: InputEventMouseMotion = event
 		yaw = wrapf(yaw - motion.relative.x * MOUSE_SENSITIVITY, -PI, PI)
 		pitch = clampf(pitch - motion.relative.y * MOUSE_SENSITIVITY, -PlayerInput.MAX_PITCH, PlayerInput.MAX_PITCH)
-	elif event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	elif event is InputEventMouseButton and event.is_pressed() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not ui_open:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("release_mouse"):
@@ -59,7 +60,9 @@ func read_input() -> PlayerInput:
 	input.pitch = pitch
 	input.jump = Input.is_action_pressed("jump")
 	input.sprint = Input.is_action_pressed("sprint")
-	var aiming: bool = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Input.get_connected_joypads().size() > 0
+	var aiming: bool = not ui_open and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Input.get_connected_joypads().size() > 0)
 	input.fire = aiming and Input.is_action_pressed("fire")
 	input.interact = Input.is_action_pressed("interact")
+	input.use_item = Input.is_action_pressed("use_item")
+	input.ready = Input.is_action_pressed("ready_up")
 	return input

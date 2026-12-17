@@ -9,6 +9,8 @@ const PlayerScript := preload("res://actors/player.gd")
 const PistolScript := preload("res://combat/pistol.gd")
 const Aim := preload("res://combat/aim.gd")
 const Tracer := preload("res://combat/tracer.gd")
+const OnHit := preload("res://combat/on_hit.gd")
+const SeededRng := preload("res://core/rng.gd")
 const Snapshot := preload("res://run/snapshot.gd")
 const Bot := preload("res://run/bot.gd")
 const GameData := preload("res://core/game_data.gd")
@@ -32,11 +34,13 @@ var _ready_peers: Dictionary = {}  # peers whose arena exists (they sent input)
 var _time: float = 0.0
 var _tick: int = 0
 var _next_log: float = 1.0
+var _fx_rng: SeededRng
 
 @onready var players: Node3D = $Players
 @onready var enemies: Node3D = $Enemies
 @onready var projectiles: Node3D = $Projectiles
 @onready var session: Node = $Session
+@onready var economy: Node = $Economy
 @onready var camera: Camera3D = $Camera
 
 
@@ -50,11 +54,18 @@ func _ready() -> void:
 	if run_seed == 0:
 		run_seed = int(Time.get_unix_time_from_system())
 	session.setup(players, enemies, projectiles, run_seed)
+	economy.setup(players, enemies, session, run_seed, stats)
+	economy.shop_pos = $Quartermaster.global_position
+	_fx_rng = SeededRng.new(run_seed).fork("on_hit")
 	if multiplayer.is_server():
 		enemies.damage_player = damage_player
 		enemies.fire_projectile = projectiles.fire
 		projectiles.damage_player = damage_player
 		enemies.enemy_killed.connect(session.on_enemy_killed)
+		enemies.enemy_killed.connect(economy.on_enemy_killed)
+		session.phase_changed.connect(economy.on_phase)
+		session.run_reset.connect(economy.reset_run)
+		economy.ready_peers = _connected_ready_peers
 		multiplayer.peer_connected.connect(_add_player)
 		multiplayer.peer_disconnected.connect(_remove_player)
 		_add_player(1)
@@ -107,9 +118,12 @@ func _step_host(delta: float) -> void:
 		if p.position.y < FALL_LIMIT:
 			p.position = SPAWNS[p.get_index() % SPAWNS.size()]
 			p.velocity = Vector3.ZERO
-		if input.fire and p.is_standing() and _pistols[id].try_fire(_time):
+		if input.fire and p.is_standing() and _pistols[id].try_fire(_time, p.fire_rate_mult()):
 			_fire(p)
+		if input.use_item:
+			economy.use_item(id)
 	session.host_step(delta, _inputs)
+	economy.step(delta, _time)
 	var standing: Array = session.standing_players()
 	enemies.step(delta, standing)
 	projectiles.step(delta, standing)
@@ -128,7 +142,9 @@ func _submit_input(data: Variant) -> void:
 		return
 	_inputs[id] = PlayerInput.from_array(data)
 	_input_time[id] = _time
-	_ready_peers[id] = true
+	if not _ready_peers.has(id):
+		_ready_peers[id] = true
+		economy.welcome(id)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
@@ -165,6 +181,7 @@ func _add_player(id: int) -> void:
 		return
 	_spawn(id, players.get_child_count())
 	_pistols[id] = PistolScript.new(stats.get("primary", {}))
+	economy.add_player(id)
 
 
 func _remove_player(id: int) -> void:
@@ -174,6 +191,7 @@ func _remove_player(id: int) -> void:
 		p.queue_free()
 	for d: Dictionary in [_inputs, _input_time, _pistols, _ready_peers]:
 		d.erase(id)
+	economy.remove_player(id)
 
 
 func _spawn(id: int, index: int) -> Node:
@@ -198,11 +216,16 @@ func _fire(p: Node3D) -> void:
 	var past: Vector3 = aim_point + (aim_point - muzzle).normalized() * 0.1
 	var hit2: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(muzzle, past, SHOT_MASK, exclude))
 	var end: Vector3 = hit2["position"] if not hit2.is_empty() else aim_point
+	var segments: Array = [[muzzle, end]]
 	if not hit2.is_empty() and hit2["collider"].get_parent() == enemies:
-		enemies.hit(hit2["collider"], pistol.damage * p.damage_mult())
-	_show_shot(muzzle, end)
-	for id: int in _connected_ready_peers():
-		_shot_fx.rpc_id(id, muzzle, end)
+		var target: Node3D = hit2["collider"]
+		var dmg: float = pistol.damage * p.damage_mult()
+		enemies.hit(target, dmg, p.peer_id)
+		segments.append_array(OnHit.apply(enemies, p, target, dmg, _fx_rng))
+	for s: Array in segments:
+		_show_shot(s[0], s[1])
+		for id: int in _connected_ready_peers():
+			_shot_fx.rpc_id(id, s[0], s[1])
 
 
 func _show_shot(from: Vector3, to: Vector3) -> void:

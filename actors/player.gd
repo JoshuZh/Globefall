@@ -6,6 +6,7 @@ extends CharacterBody3D
 const GRAVITY: float = 20.0
 const SMOOTHING: float = 15.0
 const COURIER_MODEL := preload("res://assets/models/courier.glb")
+const BLADE_MODEL := preload("res://assets/models/blade.glb")
 const Toon := preload("res://core/toon.gd")
 const RigAnim := preload("res://actors/rig_anim.gd")
 const Progression := preload("res://run/progression.gd")
@@ -30,11 +31,19 @@ var level: int = 1
 var xp: float = 0.0
 var xp_next: float = 50.0
 var progression: RefCounted = null  # host only
+var base_speed: float = 7.0
+var items: Dictionary = {"max_hp_mult": 1.0}  # summed item effects (run/inventory.gd)
+var cash: int = 0
+var outrage: float = 0.0  # seconds of Public Outrage left (-15% damage)
+var cheat_used: int = 0
+var _jumps_left: int = 0
+var _jump_held: bool = false
 var _target_pos: Vector3 = Vector3.ZERO
 var _has_target: bool = false
 var _model: Node3D
 var _tag: Label3D
 var _tag_text: String = ""
+var _blades: Array[Node3D] = []
 
 
 func setup(id: int, stats: Dictionary, color_index: int, level_rules: Dictionary = {}) -> void:
@@ -44,6 +53,7 @@ func setup(id: int, stats: Dictionary, color_index: int, level_rules: Dictionary
 	max_hp = base_hp
 	hp = max_hp
 	speed = float(stats.get("speed", speed))
+	base_speed = speed
 	sprint_multiplier = float(stats.get("sprint_multiplier", sprint_multiplier))
 	jump_velocity = float(stats.get("jump_velocity", jump_velocity))
 	progression = Progression.new(level_rules)
@@ -58,7 +68,31 @@ func is_standing() -> bool:
 
 
 func damage_mult() -> float:
-	return progression.damage_mult() if progression != null else 1.0
+	var m: float = progression.damage_mult() if progression != null else 1.0
+	return m * (1.0 + float(items.get("damage_pct", 0.0))) * (0.85 if outrage > 0.0 else 1.0)
+
+
+func fire_rate_mult() -> float:
+	return 1.0 + float(items.get("fire_rate_pct", 0.0))
+
+
+func has_aggro() -> bool:
+	return float(items.get("aggro", 0.0)) > 0.0
+
+
+## Host: item effects changed (or level). Keeps the same HP fraction.
+func apply_items(totals: Dictionary) -> void:
+	items = totals
+	_recalc_max_hp()
+	speed = base_speed * (1.0 + float(items.get("speed_pct", 0.0)))
+
+
+func _recalc_max_hp() -> void:
+	var lvl: float = progression.hp_mult() if progression != null else 1.0
+	var new_max: float = maxf(1.0, (base_hp * lvl + float(items.get("max_hp", 0.0))) * float(items.get("max_hp_mult", 1.0)))
+	if is_standing():
+		hp = clampf(hp + (new_max - max_hp), 1.0, new_max) if new_max > max_hp else minf(hp, new_max)
+	max_hp = new_max
 
 
 ## Host only: advance one physics tick.
@@ -72,12 +106,21 @@ func simulate(input: PlayerInput, delta: float) -> void:
 	var move_speed: float = speed * (sprint_multiplier if input.sprint else 1.0)
 	velocity.x = dir.x * move_speed
 	velocity.z = dir.z * move_speed
+	var pressed: bool = input.jump and not _jump_held
+	_jump_held = input.jump
 	if is_on_floor():
+		_jumps_left = int(items.get("extra_jumps", 0.0))
 		if input.jump and can_act:
 			velocity.y = jump_velocity
 	else:
 		velocity.y -= GRAVITY * delta
+		if pressed and can_act and _jumps_left > 0:
+			_jumps_left -= 1
+			velocity.y = jump_velocity
 	move_and_slide()
+	outrage = maxf(0.0, outrage - delta)
+	if can_act and hp < max_hp:
+		hp = minf(max_hp, hp + float(items.get("regen", 0.0)) * delta)
 
 
 ## Host: returns true if this hit put the player down.
@@ -85,6 +128,10 @@ func take_damage(amount: float) -> bool:
 	if not is_standing():
 		return false
 	hp = maxf(0.0, hp - amount)
+	if hp <= 0.0 and cheat_used < int(items.get("cheat_death", 0.0)):
+		cheat_used += 1  # Second Sunrise
+		hp = max_hp * 0.3
+		return false
 	if hp <= 0.0:
 		downed = true
 		revive = 0.0
@@ -111,10 +158,7 @@ func bleed_out() -> void:
 func add_xp(amount: float) -> int:
 	var gained: int = progression.add_xp(amount)
 	if gained > 0:
-		var old_max: float = max_hp
-		max_hp = base_hp * progression.hp_mult()
-		if is_standing():
-			hp += max_hp - old_max
+		_recalc_max_hp()
 	level = progression.level
 	xp = progression.xp
 	xp_next = progression.xp_to_next()
@@ -126,7 +170,9 @@ func reset_progress(level_rules: Dictionary) -> void:
 	level = 1
 	xp = 0.0
 	xp_next = progression.xp_to_next()
-	max_hp = base_hp
+	cheat_used = 0
+	outrage = 0.0
+	_recalc_max_hp()
 
 
 ## Client only: take the host's latest state.
@@ -143,6 +189,8 @@ func apply_remote(s: Dictionary) -> void:
 	level = s["level"]
 	xp = s["xp"]
 	xp_next = s["xp_next"]
+	cash = s["cash"]
+	outrage = s["outrage"]
 	if not _has_target:
 		position = _target_pos
 		_has_target = true
@@ -154,6 +202,7 @@ func _process(delta: float) -> void:
 		position = position.lerp(_target_pos, t)
 		rotation.y = lerp_angle(rotation.y, yaw, t)
 	visible = not dead
+	_update_blades()
 	_model.rotation.x = -1.35 if downed else 0.0
 	_model.position.y = 0.35 if downed else 0.0
 	var text: String = _tag.get_meta("name")
@@ -162,6 +211,23 @@ func _process(delta: float) -> void:
 	if text != _tag_text:
 		_tag_text = text
 		_tag.text = text
+
+
+## Orbiting Blade item: purely visual here, the host deals the damage.
+func _update_blades() -> void:
+	var want: int = int(items.get("orbit", 0.0)) if is_standing() else 0
+	while _blades.size() < want:
+		var b: Node3D = BLADE_MODEL.instantiate()
+		Toon.apply(b)
+		add_child(b)
+		_blades.append(b)
+	while _blades.size() > want:
+		_blades.pop_back().queue_free()
+	var t: float = Time.get_ticks_msec() / 1000.0
+	for k: int in _blades.size():
+		var a: float = t * 3.0 + TAU * k / _blades.size()
+		_blades[k].global_position = global_position + Vector3(cos(a) * 1.8, 1.0, sin(a) * 1.8)
+		_blades[k].rotation = Vector3(0, -a, 0)
 
 
 func _build_model(color: Color) -> void:

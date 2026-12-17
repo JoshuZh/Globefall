@@ -1,15 +1,15 @@
 extends RefCounted
 ## The host's world state for clients, and back again.
 ## {"p": players, "e": enemies (floats), "x": projectiles (floats), "s": session}
-## Player entry: [id, pos, yaw, pitch, hp, max_hp, flags, revive, bleed, level, xp, xp_next]
+## Player entry: [id, pos, yaw, pitch, hp, max_hp, flags, revive, bleed, level, xp, xp_next, cash, outrage]
 
-const PLAYER_FIELDS: int = 12
+const PLAYER_FIELDS: int = 14
 
 
 static func encode_player(p: Node) -> Array:
 	var flags: int = (1 if p.get("downed") else 0) | (2 if p.get("dead") else 0)
 	return [p.get("peer_id"), p.get("position"), p.get("yaw"), p.get("pitch"), p.get("hp"), p.get("max_hp"),
-		flags, p.get("revive"), p.get("bleed"), p.get("level"), p.get("xp"), p.get("xp_next")]
+		flags, p.get("revive"), p.get("bleed"), p.get("level"), p.get("xp"), p.get("xp_next"), p.get("cash"), p.get("outrage")]
 
 
 static func encode(players: Array[Node], enemies: PackedFloat32Array, shots: PackedFloat32Array, session: Array) -> Dictionary:
@@ -32,5 +32,5 @@ static func decode(data: Variant) -> Dictionary:
 			return {}
 		players.append({"id": int(e[0]), "pos": e[1], "yaw": float(e[2]), "pitch": float(e[3]),
 			"hp": float(e[4]), "max_hp": float(e[5]), "downed": int(e[6]) & 1 != 0, "dead": int(e[6]) & 2 != 0,
-			"revive": float(e[7]), "bleed": float(e[8]), "level": int(e[9]), "xp": float(e[10]), "xp_next": float(e[11])})
+			"revive": float(e[7]), "bleed": float(e[8]), "level": int(e[9]), "xp": float(e[10]), "xp_next": float(e[11]), "cash": int(e[12]), "outrage": float(e[13])})
 	return {"players": players, "enemies": d["e"], "shots": d["x"], "session": d["s"]}

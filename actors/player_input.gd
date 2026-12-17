@@ -12,10 +12,12 @@ var jump: bool = false
 var sprint: bool = false
 var fire: bool = false
 var interact: bool = false
+var use_item: bool = false  # Q: active items (The Red Button)
+var ready: bool = false  # G: ready for the next wave
 
 
 func to_array() -> Array:
-	var flags: int = int(jump) | (int(sprint) << 1) | (int(fire) << 2) | (int(interact) << 3)
+	var flags: int = int(jump) | (int(sprint) << 1) | (int(fire) << 2) | (int(interact) << 3) | (int(use_item) << 4) | (int(ready) << 5)
 	return [move.x, move.y, yaw, pitch, flags]
 
 
@@ -38,4 +40,6 @@ static func from_array(data: Variant) -> PlayerInput:
 	input.sprint = flags & 2 != 0
 	input.fire = flags & 4 != 0
 	input.interact = flags & 8 != 0
+	input.use_item = flags & 16 != 0
+	input.ready = flags & 32 != 0
 	return input

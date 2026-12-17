@@ -46,6 +46,7 @@ func _ready() -> void:
 	var visual: Node = get_node_or_null("/root/Visual")
 	if visual != null:
 		visual.changed.connect(func() -> void: _show_toast(visual.describe()))
+	get_parent().get_node("Economy").notice.connect(_show_toast)
 
 
 func _label(text: String, size: int, preset: Control.LayoutPreset) -> Label:
@@ -76,12 +77,13 @@ func _process(delta: float) -> void:
 	var me: Node = players.get_node_or_null(str(mp.get_unique_id()))
 	var me_text: String = "-"
 	if me != null:
-		me_text = "HP %d / %d   Level %d   XP %d / %d" % [ceili(me.hp), int(me.max_hp), me.level, int(me.xp), int(me.xp_next)]
-	_info.text = "%s  |  players %d  |  %s\n%s\nWASD move  Mouse aim  LMB fire  Space jump  Shift sprint  E revive (hold)\nF3 pixels  F4/F5 pixel size  Esc free mouse%s" % [
+		me_text = "HP %d / %d   Level %d   XP %d / %d   Cash $%d%s" % [ceili(me.hp), int(me.max_hp), me.level, int(me.xp), int(me.xp_next), me.cash, "   OUTRAGE -15% damage" if me.outrage > 0.0 else ""]
+	_info.text = "%s  |  players %d  |  %s\n%s\nWASD move  Mouse aim  LMB fire  Space jump  Shift sprint  E revive (hold) / shop  Q item  G ready\nF3 pixels  F4/F5 pixel size  Esc free mouse%s" % [
 		"HOST" if mp.is_server() else "CLIENT", players.get_child_count(), me_text, _status_line(me, s),
 		"  F8 +Doom  F9 clear wave (host, debug)" if mp.is_server() and OS.is_debug_build() else ""]
 	_wave.text = "%s of %d   |   Enemies left %d   |   Second Winds %d" % [s.wave_name(), s.wave_count(), s.enemies_left, s.second_winds]
 	_banner.text = _banner_text(s)
+	_banner.visible = not get_node("Shop").visible
 	var stage: int = s.doom.stage_index()
 	_doom_label.text = "DOOM %d%%  %s" % [int(s.doom.value), s.doom.stage_name().to_upper()]
 	_doom_label.add_theme_color_override("font_color", STAGE_COLORS[stage % STAGE_COLORS.size()])
@@ -105,7 +107,7 @@ func _status_line(me: Node, s: Node) -> String:
 func _banner_text(s: Node) -> String:
 	match s.phase:
 		"intermission":
-			return "%s in %d\n(shop arrives in M4)" % [s.wave_name(), ceili(maxf(s.timer, 0.0))]
+			return "%s in %d   (ready %d/%d, press G)\nShop: walk to the Quartermaster and press E" % [s.wave_name(), ceili(maxf(s.timer, 0.0)), s.ready_count, get_parent().players.get_child_count()]
 		"victory":
 			return "CITY HELD! All waves cleared\nRestarting in %d" % ceili(maxf(s.timer, 0.0))
 		"run_over":

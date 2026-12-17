@@ -15,8 +15,9 @@ func _init(stats: Dictionary = {}) -> void:
 
 
 ## True if a shot happens at time `now` (seconds); starts the cooldown.
-func try_fire(now: float) -> bool:
+## rate_mult > 1 shoots faster (items).
+func try_fire(now: float, rate_mult: float = 1.0) -> bool:
 	if now + 0.0001 < _next_time:
 		return false
-	_next_time = now + interval
+	_next_time = now + interval / maxf(rate_mult, 0.1)
 	return true

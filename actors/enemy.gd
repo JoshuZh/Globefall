@@ -32,6 +32,9 @@ var _target_pos: Vector3
 var _flash: float = 0.0
 var _scale: float = 1.0
 var _strafe: float = 1.0
+var burn_dps: float = 0.0
+var burn_t: float = 0.0
+var burn_owner: int = 0
 
 
 func setup(p_type: String, p_stats: Dictionary) -> void:
@@ -79,6 +82,8 @@ func activate(p_id: int, pos: Vector3, p_hp: float, p_elite: String, elite_scale
 	_model.scale = Vector3.ONE * _scale
 	_strafe = 1.0 if id % 2 == 0 else -1.0
 	collision_layer = 0 if is_replica else 4
+	burn_t = 0.0
+	burn_dps = 0.0
 	active = true
 	visible = true
 	set_physics_process(true)
@@ -97,6 +102,12 @@ func take_damage(amount: float) -> bool:
 	hp -= amount
 	_flash = 0.12
 	return hp <= 0.0
+
+
+func burn(dps: float, seconds: float, owner: int) -> void:
+	burn_dps = maxf(burn_dps if burn_t > 0.0 else 0.0, dps)
+	burn_t = seconds
+	burn_owner = owner
 
 
 func windup_progress() -> float:

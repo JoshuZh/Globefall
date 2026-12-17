@@ -7,8 +7,8 @@
 	],
 	"spawn_interval": 1.1,
 	"spawn_warning": 1.0,
-	"first_intermission": 6.0,
-	"intermission": 10.0,
+	"first_intermission": 8.0,
+	"intermission": 30.0,
 	"victory_pause": 10.0,
 	"max_alive": 60,
 	"per_extra_player": { "enemy_hp": 0.35, "budget": 0.30 }

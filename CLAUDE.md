@@ -3,7 +3,7 @@
 Low-poly third-person co-op roguelite for Steam. 1-4 players cross a world map, free fictional-ruler cities, beat the Doom meter. Full design is in `docs/`. `PLAN.md` was read once at setup; do not read it again.
 
 ## Current milestone
-**M3 built, awaiting playtest** (2026-12-17): 3-wave set (Grunt, Shooter, Brute + armoured elite), Doom meter + sky, downed/revive (E), bleed-out, 2 Second Winds, shared XP + levels, co-op host-authoritative. Tuning in `data/enemies.json`, `waves.json`, `rules.json`. M2 art approved (values in docs/art.md). Rebuild art: `tools\build_art.bat`. Tests: `tools\run_tests.bat`; play: `tools\play_local.bat` (.ps1 scripts are blocked on this PC). Debug: `--bot`, host F8 +10% Doom, F9 clear wave. Next: **M4**. Update this line when a milestone finishes.
+**M4 built** (2026-12-17): items + rarity (`data/items.json`), Quartermaster shop between waves (E), Supply Crate scanner (in-run cash only, pity 8, odds shown), luggage 8 types, cursed offers, ready-up (G), Q active item. M3 (waves, Doom, revive, XP) built, awaiting playtest. Tuning in `data/*.json`. M2 art approved (values in docs/art.md). Rebuild art: `tools\build_art.bat`. Tests: `tools\run_tests.bat`; play: `tools\play_local.bat` (.ps1 scripts are blocked on this PC). Debug: `--bot`, host F8 +10% Doom, F9 clear wave. Next: **M4**. Update this line when a milestone finishes.
 
 ## Stack
 - Godot 4.7.x (planned pin: 4.7.2), typed GDScript. M0 must confirm the GodotSteam GDExtension loads on this version before the pin is final. Do not move to 4.8 without checking GodotSteam.

@@ -6,6 +6,13 @@
     "problems": [],
     "tris": 1064
   },
+  "blade": {
+    "floating": [],
+    "kind": "prop",
+    "parts": 3,
+    "problems": [],
+    "tris": 36
+  },
   "brute": {
     "floating": [],
     "kind": "enemy",
@@ -33,6 +40,13 @@
     "parts": 36,
     "problems": [],
     "tris": 548
+  },
+  "quartermaster": {
+    "floating": [],
+    "kind": "npc",
+    "parts": 28,
+    "problems": [],
+    "tris": 556
   },
   "shooter": {
     "floating": [],

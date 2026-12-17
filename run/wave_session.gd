@@ -3,6 +3,9 @@ extends Node
 ## downed / revive / bleed-out, Second Winds and XP. Host-authoritative;
 ## clients mirror the state from snapshots (see encode / apply_snapshot).
 
+signal phase_changed(phase: String)
+signal run_reset
+
 const GameData := preload("res://core/game_data.gd")
 const SeededRng := preload("res://core/rng.gd")
 const DoomScript := preload("res://run/doom.gd")
@@ -25,6 +28,8 @@ var enemies: Node3D
 var projectiles: Node3D
 var markers: Array = []  # pending spawns: {type, elite, pos, t}
 var enemies_left: int = 0  # clients: from snapshot
+var ready_peers: Dictionary = {}  # peers ready for the next wave (G)
+var ready_count: int = 0
 var _queue: Array = []
 var _spawn_t: float = 0.0
 var _rng: SeededRng
@@ -52,6 +57,7 @@ func reset_run() -> void:
 	for p: Node in players.get_children():
 		p.reset_progress(rules.get("level_up", {}))
 		_restore(p, 1.0)
+	run_reset.emit()
 	_set_phase("intermission", float(waves.get("first_intermission", 6.0)))
 
 
@@ -77,6 +83,7 @@ func host_step(delta: float, inputs: Dictionary) -> void:
 	timer -= delta
 	match phase:
 		"intermission":
+			_ready_step(inputs)
 			if timer <= 0.0:
 				_start_wave()
 		"active":
@@ -94,7 +101,7 @@ func host_step(delta: float, inputs: Dictionary) -> void:
 	enemies_left = remaining()
 
 
-func on_enemy_killed(type: String, elite: String) -> void:
+func on_enemy_killed(type: String, elite: String, _killer: int = 0) -> void:
 	var xp: float = float(enemy_data.get(type, {}).get("xp", 1))
 	if elite != "":
 		xp *= float(enemies.elite_mod(elite).get("xp_mult", 1.0))
@@ -107,12 +114,13 @@ func encode() -> Array:
 	var warn: float = float(waves.get("spawn_warning", 1.0))
 	for k: Dictionary in markers:
 		m.append_array([k["pos"].x, k["pos"].z, clampf(k["t"] / warn, 0.0, 1.0)])
-	return [PHASES.find(phase), wave_index, timer, doom.value, second_winds, remaining(), m]
+	return [PHASES.find(phase), wave_index, timer, doom.value, second_winds, remaining(), m, ready_count]
 
 
 func apply_snapshot(s: Array) -> void:
-	if s.size() != 7:
+	if s.size() != 8:
 		return
+	ready_count = int(s[7])
 	phase = PHASES[clampi(int(s[0]), 0, PHASES.size() - 1)]
 	wave_index = int(s[1])
 	timer = float(s[2])
@@ -240,3 +248,17 @@ func _clear_field() -> void:
 func _set_phase(p: String, t: float) -> void:
 	phase = p
 	timer = t
+	ready_peers.clear()
+	ready_count = 0
+	phase_changed.emit(p)
+
+
+## Everyone pressed G: start the wave in 3 s.
+func _ready_step(inputs: Dictionary) -> void:
+	for p: Node in players.get_children():
+		var input: PlayerInput = inputs.get(p.peer_id)
+		if input != null and input.ready:
+			ready_peers[p.peer_id] = true
+	ready_count = ready_peers.size()
+	if ready_count >= players.get_child_count() and players.get_child_count() > 0:
+		timer = minf(timer, 3.0)

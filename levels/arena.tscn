@@ -12,6 +12,10 @@
 [ext_resource type="PackedScene" path="res://assets/models/ministry.glb" id="10"]
 [ext_resource type="Script" path="res://run/wave_session.gd" id="11"]
 [ext_resource type="Script" path="res://ui/doom_sky.gd" id="12"]
+[ext_resource type="Script" path="res://run/economy.gd" id="13"]
+[ext_resource type="PackedScene" path="res://assets/models/quartermaster.glb" id="14"]
+[ext_resource type="Script" path="res://ui/shop_panel.gd" id="15"]
+[ext_resource type="Script" path="res://ui/crate_scanner.gd" id="16"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("5")
@@ -152,6 +156,22 @@ script = ExtResource("11")
 [node name="DoomSky" type="Node" parent="."]
 script = ExtResource("12")
 
+[node name="Economy" type="Node" parent="."]
+script = ExtResource("13")
+
+[node name="Quartermaster" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 9)
+
+[node name="Model" parent="Quartermaster" instance=ExtResource("14")]
+
+[node name="Label" type="Label3D" parent="Quartermaster"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+billboard = 1
+font_size = 22
+outline_size = 10
+modulate = Color(1, 0.85, 0.45, 1)
+text = "QUARTERMASTER\n[E] shop between waves"
+
 [node name="Players" type="Node3D" parent="."]
 
 [node name="Camera" type="Camera3D" parent="."]
@@ -164,3 +184,9 @@ script = ExtResource("6")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("4")
+
+[node name="Shop" type="PanelContainer" parent="HUD"]
+script = ExtResource("15")
+
+[node name="Crate" type="Control" parent="HUD"]
+script = ExtResource("16")

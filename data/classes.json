@@ -5,6 +5,7 @@
 		"speed": 7.0,
 		"sprint_multiplier": 1.4,
 		"jump_velocity": 7.5,
+		"cash_bonus": 0.2,
 		"primary": { "name": "Pistol", "damage": 12, "shots_per_second": 4, "range": 80 }
 	}
 }

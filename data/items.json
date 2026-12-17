@@ -1,0 +1,38 @@
+{
+	"rarities": [
+		{ "id": "scrap", "name": "Scrap", "color": "#a3a3ad", "weight": 55.0, "price": 25 },
+		{ "id": "contraband", "name": "Contraband", "color": "#4a9df0", "weight": 27.0, "price": 45 },
+		{ "id": "classified", "name": "Classified", "color": "#a05cf0", "weight": 12.0, "price": 80 },
+		{ "id": "legendary", "name": "Legendary", "color": "#f0b43c", "weight": 4.5, "price": 140 },
+		{ "id": "one_of_one", "name": "One-of-One", "color": "#ff3d3d", "weight": 1.5, "price": 0 }
+	],
+	"crate_price": 60,
+	"pity_every": 8,
+	"pity_min_rarity": "classified",
+	"cursed_chance": 0.08,
+	"luggage_slots": 8,
+	"sell_fraction": 0.5,
+	"shop_offers": 3,
+	"items": {
+		"heavy_rounds":   { "name": "Heavy Rounds", "rarity": "scrap", "desc": "+10% damage", "effects": { "damage_pct": 0.10 } },
+		"strong_coffee":  { "name": "Strong Coffee", "rarity": "scrap", "desc": "+10% fire rate", "effects": { "fire_rate_pct": 0.10 } },
+		"worn_sneakers":  { "name": "Worn Sneakers", "rarity": "scrap", "desc": "+8% move speed", "effects": { "speed_pct": 0.08 } },
+		"ration_tin":     { "name": "Ration Tin", "rarity": "scrap", "desc": "+15 max HP", "effects": { "max_hp": 15 } },
+		"bandage_roll":   { "name": "Bandage Roll", "rarity": "scrap", "desc": "Heal 1 HP per second", "effects": { "regen": 1.0 } },
+		"roller_boots":   { "name": "Roller Boots", "rarity": "scrap", "class": "courier", "desc": "Courier: +15% move speed", "effects": { "speed_pct": 0.15 } },
+		"flare_rounds":   { "name": "Flare Rounds", "rarity": "contraband", "desc": "Hits burn for 6 damage/s over 3 s", "effects": { "burn": 6.0 } },
+		"bank_shot":      { "name": "Bank Shot", "rarity": "contraband", "desc": "Shots ricochet to 1 more enemy (60% damage)", "effects": { "ricochet": 1 } },
+		"spring_heels":   { "name": "Spring Heels", "rarity": "contraband", "desc": "+1 jump in mid-air", "effects": { "extra_jumps": 1 } },
+		"cash_clip":      { "name": "Cash Clip", "rarity": "contraband", "desc": "+25% cash from kills", "effects": { "cash_pct": 0.25 } },
+		"fragile_sticker":{ "name": "Fragile Sticker", "rarity": "contraband", "class": "courier", "desc": "Courier: +15% damage", "effects": { "damage_pct": 0.15 } },
+		"storm_coil":     { "name": "Storm Coil", "rarity": "classified", "desc": "20% chance a hit chains lightning to 3 enemies (50% damage)", "effects": { "chain": 0.20 } },
+		"orbiting_blade": { "name": "Orbiting Blade", "rarity": "classified", "desc": "A blade circles you, 15 damage/s to enemies it touches", "effects": { "orbit": 1 } },
+		"field_kit":      { "name": "Field Kit", "rarity": "classified", "desc": "+25 max HP, heal 2 HP per second", "effects": { "max_hp": 25, "regen": 2.0 } },
+		"second_sunrise": { "name": "Second Sunrise", "rarity": "legendary", "desc": "Cheat death once: get up at 30% HP", "effects": { "cheat_death": 1 } },
+		"tuned_barrel":   { "name": "Tuned Barrel", "rarity": "legendary", "desc": "+30% damage, +20% fire rate", "effects": { "damage_pct": 0.30, "fire_rate_pct": 0.20 } },
+		"borrowed_time":  { "name": "Borrowed Time", "rarity": "one_of_one", "unique": true, "desc": "Lowers Doom by 10% when found", "effects": { "doom_now": -10.0 } },
+		"red_button":     { "name": "The Red Button", "rarity": "one_of_one", "unique": true, "desc": "Press Q once per city: wipe out every normal enemy nearby", "effects": { "red_button": 1 } },
+		"glass_crown":    { "name": "Glass Crown", "rarity": "legendary", "cursed": true, "desc": "CURSED: +80% damage, but half max HP", "effects": { "damage_pct": 0.80, "max_hp_mult": 0.5 } },
+		"loud_boots":     { "name": "Loud Boots", "rarity": "classified", "cursed": true, "desc": "CURSED: +30% move speed, but every enemy hunts you", "effects": { "speed_pct": 0.30, "aggro": 1 } }
+	}
+}

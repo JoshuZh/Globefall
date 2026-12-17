@@ -23,16 +23,43 @@ static func input(m: Node, time: float) -> PlayerInput:
 		# Drift back towards the middle so the fight stays in view.
 		var local: Vector3 = Basis(Vector3.UP, -input.yaw) * (-me.position * Vector3(1, 0, 1)).normalized()
 		input.move = Vector2(local.x, -local.z)
+	if me != null and m.session.phase == "intermission":
+		_shop(m, me, input, time)
 	m.camera.yaw = input.yaw
 	input.pitch = -0.05
 	m.camera.pitch = input.pitch
 	return input
 
 
+## Between waves: walk to the Quartermaster, buy what we can afford, ready up.
+static func _shop(m: Node, me: Node3D, input: PlayerInput, time: float) -> void:
+	var to: Vector3 = m.economy.shop_pos - me.position
+	to.y = 0.0
+	input.fire = false
+	input.interact = false
+	if to.length() > 2.0:
+		input.yaw = atan2(-to.x, -to.z)
+		input.move = Vector2(0, 1)
+		return
+	input.move = Vector2.ZERO
+	input.ready = true
+	if fmod(time, 1.0) > 0.05:
+		return
+	var price: int = int(m.economy.items_data.get("crate_price", 60))
+	if me.cash >= price:
+		m.economy.request_crate.rpc_id(1)
+		return
+	for i: int in m.economy.offers.size():
+		var id: String = m.economy.offers[i]
+		if id != "" and m.economy.loot.price(id) <= me.cash:
+			m.economy.request_buy.rpc_id(1, i)
+			return
+
+
 static func log_sync(m: Node, time: float) -> void:
 	var parts: PackedStringArray = []
 	for p: Node3D in m.players.get_children():
-		parts.append("%d=(%.1f,%.1f) hp%d L%d%s" % [p.peer_id, p.position.x, p.position.z, ceili(p.hp), p.level, " DOWN" if p.downed else (" DEAD" if p.dead else "")])
+		parts.append("%d=(%.1f,%.1f) hp%d L%d $%d items%d%s" % [p.peer_id, p.position.x, p.position.z, ceili(p.hp), p.level, p.cash, m.economy.inventory(p.peer_id).counts.size(), " DOWN" if p.downed else (" DEAD" if p.dead else "")])
 	var s: Node = m.session
 	print("SYNC t=%.0f %s %s w%d left=%d doom=%.1f winds=%d enemies=%d %s" % [time, "host" if m.multiplayer.is_server() else "client",
 		s.phase, s.wave_index + 1, s.enemies_left, s.doom.value, s.second_winds, m.enemies.live_count(), " ".join(parts)])
